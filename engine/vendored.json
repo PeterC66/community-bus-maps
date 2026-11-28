@@ -94,8 +94,8 @@
       "path": "area/gen_external_radial.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/gen_external_radial.js",
-      "sha256": "0680f7772aef95596a000bed6d2f6141a3c8044e07ab6d93dcb15e8ffa166bcf",
-      "vendoredOn": "2026-10-11",
+      "sha256": "981168a7feaaaf5e46a176701420181df0e4fc1c21699da096bd3c0c40512a1b",
+      "vendoredOn": "2026-11-28",
       "note": "The DEFAULT external template for an area payload that carries no generators. Was stale from 2026-08-21 to 2026-08-25 because no check named it."
     },
     {
@@ -143,8 +143,8 @@
       "path": "place/gen_internal.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/gen_internal.js",
-      "sha256": "4ac63a74ae1283cb364d5f735bace8bbd528201c159a59022bd5e036f07b2c2c",
-      "vendoredOn": "2026-10-04",
+      "sha256": "db36f35ad03f6aa15e46ed4dbb20de5ddc4896928bdd3244de31d53875b30687",
+      "vendoredOn": "2026-11-28",
       "note": "Shared by area and place maps and vendored ONCE, here — engine/area/README.md explains why it is deliberately not copied a second time."
     },
     {
@@ -262,8 +262,8 @@
       "path": "page.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/page.js",
-      "sha256": "128007f2a826067156fbb7947215d52f6614aafff47dd445e7c038e5a38ca6f4",
-      "vendoredOn": "2026-09-02"
+      "sha256": "301f5bf4f5c91595b3c76a20486a505bfdccb6063dfac0188d998a77b73b0085",
+      "vendoredOn": "2026-11-28"
     },
     {
       "path": "external_primitives.js",
