@@ -416,7 +416,7 @@ const PRINT_SAFE = DESIGN.printSafe === false ? null : (DESIGN.printSafe != null
  * is why every one of the 20 maps is re-rendered and re-gated in the same commit.
  */
 const CHECKED_AT = RJ.checkedAt ? ` (${RJ.checkedAt})` : '';
-const INTERNAL_FOOTER_NOTES = [`Routes & stops: UK Bus Open Data Service, cross-checked at bustimes.org${CHECKED_AT}, Open Government Licence v3.0.`,
+const INTERNAL_FOOTER_NOTES = [RJ.unreviewedDraft ? require(_dep('page.js')).DRAFT_SOURCES_NOTE : `Routes & stops: UK Bus Open Data Service, cross-checked at bustimes.org${CHECKED_AT}, Open Government Licence v3.0.`,
           'Places: © OpenStreetMap contributors (ODbL). Stop positions are approximate; check live times at bustimes.org.'];
 const FOOTER_OPTS = { notes: INTERNAL_FOOTER_NOTES, safe: PRINT_SAFE,
   url: DESIGN.sheetUrl || null, qr: DESIGN.sheetQr === false ? null : (DESIGN.sheetQr || { mm: 14 }),
@@ -3334,7 +3334,7 @@ function stampNote(cfg,x,y,align){
   rows.forEach((r,i)=>{ if(i) cy+=lh; out(`<text x="${tx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="Arial"${r[3]?' font-weight="bold"':''} font-size="${r[1]}" fill="${r[2]}" text-anchor="${anc}">${esc(r[0])}</text>`); });
 }
 { const at=(RJ.stamp&&RJ.stamp.internalAt)||[6,196]; stampNote(RJ.stamp, at[0], at[1], 'start'); }
-
+{ const wm=require(_dep('page.js')).draftWatermark(RJ.unreviewedDraft); if(wm) out(wm); }   // routes.json unreviewedDraft (page.js): drawn LAST, over everything
 out('</svg>');
 if(THINKEEP){
   const all=new Set([].concat(...Object.values(routes)));

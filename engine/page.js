@@ -52,4 +52,30 @@ function svgOpen(w = W, h = H) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${RASTER_W}" height="${RASTER_H}" viewBox="0 0 ${w} ${h}">`;
 }
 
-module.exports = { W, H, RASTER_W, RASTER_H, svgOpen };
+/*
+ * routes.json `unreviewedDraft: true` -- a sheet that no person has checked says so.
+ *
+ * draft_town.py writes the key on every unattended draft and a person deletes it at
+ * the real S1 pass. Its module docstring had promised since August that "every output
+ * is watermarked as an unreviewed draft", and on the Phase 1 trial (buses-data,
+ * 2026-11-28) none of the twenty sheet pairs was -- while each footer credited a
+ * bustimes.org cross-check that had never run. A sheet that may tell a reader
+ * something false must not look finished, so the mark is drawn LAST, over everything,
+ * where no placer can move it and no override can hide it.
+ *
+ * Absent or false => '' and the footer notes unchanged: byte-identical for every map
+ * that does not set it, which is every shipped map.
+ */
+const DRAFT_SOURCES_NOTE = 'Routes & stops: UK Bus Open Data Service (Open Government Licence v3.0) only — '
+  + 'NOT yet checked against bustimes.org or the operators. Unreviewed draft.';
+
+function draftWatermark(on, w = W, h = H) {
+  if (!on) return '';
+  const cx = (w / 2).toFixed(2), cy = (h / 2).toFixed(2);
+  return `<g pointer-events="none" transform="rotate(-24 ${cx} ${cy})" font-family="Arial" text-anchor="middle" fill="#c0392b">`
+    + `<text x="${cx}" y="${cy}" font-size="30" font-weight="bold" fill-opacity="0.16">UNREVIEWED DRAFT</text>`
+    + `<text x="${cx}" y="${(h / 2 + 11).toFixed(2)}" font-size="7" fill-opacity="0.32">Built by machine and not yet checked by a person — do not rely on it</text>`
+    + `</g>`;
+}
+
+module.exports = { W, H, RASTER_W, RASTER_H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE };

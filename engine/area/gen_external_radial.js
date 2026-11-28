@@ -102,7 +102,7 @@ const DESIGN = D.design || {};
 // printSafe: keep drawn content this many mm from the trim. `false` => today's
 // geometry exactly; absent => 5. See footer.js's header.
 const PSAFE = DESIGN.printSafe === false ? null : (DESIGN.printSafe != null ? +DESIGN.printSafe : 5);
-const { W, H, svgOpen } = require(_dep('page.js'));
+const { W, H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE } = require(_dep('page.js'));
 // Footer options and notes are hoisted to the top because the PLATE TOP has to be
 // known before any page furniture is placed, and design.sheetUrl/sheetQr can move
 // it. gen_internal.js has always computed this early for exactly that reason; this
@@ -116,7 +116,7 @@ const EXTERNAL_FOOTER_NOTES = [
   // it was false on most of them. Absent => the parenthetical is omitted rather than
   // guessed; see gen_internal.js's CHECKED_AT for the full reasoning and why this is
   // not defaulted from validFrom.
-  `Routes & stops: UK Bus Open Data Service (Open Government Licence v3.0), cross-checked with operators at bustimes.org${D.checkedAt ? ` (${D.checkedAt})` : ''}.`,
+  D.unreviewedDraft ? DRAFT_SOURCES_NOTE : `Routes & stops: UK Bus Open Data Service (Open Government Licence v3.0), cross-checked with operators at bustimes.org${D.checkedAt ? ` (${D.checkedAt})` : ''}.`,
   `Confirm live times & fares at bustimes.org or operator apps.${_hasTimes?' Journey times shown are approximate.':''}`
     + `${DESIGN.scaleBar!==false?' Diagram — not to scale.':''}`];
 const FOOTER_OPTS = { notes: EXTERNAL_FOOTER_NOTES, safe: PSAFE,
@@ -1124,7 +1124,7 @@ if(V2){
 out(footerBand({ ...FOOTER_OPTS, version: D.version, validFrom: D.validFrom || 'Summer 2026' }));
 
 { const at=(D.stamp&&D.stamp.externalAt)||[10,188]; stampNote(D.stamp, at[0], at[1], 'start'); }
-
+{ const wm=draftWatermark(D.unreviewedDraft); if(wm) out(wm); }   // routes.json unreviewedDraft (page.js): drawn LAST, over everything
 out('</svg>');
 fs.writeFileSync(DIR+'/external.svg', s);
 console.log('external.svg', s.length, 'bytes;', EXT.length, 'spokes');
