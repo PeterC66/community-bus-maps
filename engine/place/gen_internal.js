@@ -99,6 +99,7 @@
 //                                      // rotationDeg 0. Absent => no arrow (gate-safe).
 //     badgeEvery:70,                  // route badge spacing along lines (mm)
 //     termini:{ r:{start:"X",end:"Y",gap:"Z"} } // arrow labels per cut end (falls back to terminiLabels); gap: design.gapExits devices (OA-519)
+//     terminiLiteral:true,            // each cut takes ITS side's label, never the other's (draft_town.py sets it; frame_gaps.js cutLabels). Absent => a single cut takes the one configured label.
 //   }
 // The build-version stamp is READ here (LEAFLET_VERSION env, else routes.json
 // "version") and passed to footerBand, which ACCEPTS AND IGNORES it: printing the
@@ -203,7 +204,7 @@ const { drawServicesPanel, readMinorityNotes } = require(_dep('services_panel.js
 const { complexityLadder, coreBoxGeometry, partnerBoxFit, partnerBoxGeometry, drawPartnerBox, thinKeep } = require(_dep('complexity_ladder.js'));
 const { northArrow } = require(_dep('north_arrow.js'));
 const { smoothCasingWidths, drawnLaneCasings } = require(_dep('casing_width.js'));
-const { findGapCuts, gapEvents, gapLabel } = require(_dep('frame_gaps.js'));
+const { findGapCuts, gapEvents, gapLabel, cutLabels } = require(_dep('frame_gaps.js'));
 const TS = require(_dep('trunk_segments.js'));
 const { featureLabels } = require(_dep('feature_labels.js'));
 const { placePointer, pointerOn, inkFromSvg } = require(_dep('place_pointer.js'));
@@ -2344,25 +2345,10 @@ if(IR && TRIM){
   const events=[];
   for(const r of order){ const tr=TRIM[r]; if(!tr)continue;
     const lt=((IR.termini||{})[r])||{};
-    const eDef=lt.end!==undefined, sDef=lt.start!==undefined;
-    let endLab, startLab;
-    if(tr.endCut && tr.startCut){                 // both tails cut the frame: honour each side literally
-      endLab   = eDef ? lt.end   : null;
-      startLab = sDef ? lt.start : null;
-    } else {
-      // Single tail (the usual case). A town configures a destination as end:"X"
-      // or start:"X", but which chain-end becomes the frame-cut depends on the
-      // map-matcher's canonical direction — unpredictable to the config author.
-      // If the one configured single-ended label sits on the OTHER end from the
-      // actual cut, route it to whichever cut exists so the "to X" still draws
-      // (Peter's item 2, 2026-07-20: 66/C2/193 reached the edge but their label
-      // was pinned to the missing opposite cut). Explicit false still suppresses.
-      const only = (eDef && lt.end!==false)   ? lt.end
-                 : (sDef && lt.start!==false) ? lt.start
-                 : (TL[r]||null);
-      endLab   = tr.endCut   ? (lt.end===false   ? null : only) : null;
-      startLab = tr.startCut ? (lt.start===false ? null : only) : null;
-    }
+    // Which "to X" each cut carries: frame_gaps.js cutLabels() has the rule, the
+    // single-tail swap (66/C2/193, 2026-07-20) and why internalRoads.terminiLiteral
+    // turns it off for a drafted config (buses-data Phase 1 re-run, Chard's 95).
+    const {start:startLab, end:endLab}=cutLabels(lt,tr,TL[r],IR.terminiLiteral===true);
     if(tr.endCut   && lt.end  !==false) events.push({r,cut:tr.endCut,  label:endLab});
     if(tr.startCut && lt.start!==false) events.push({r,cut:tr.startCut,label:startLab});
     if(tr.gapCuts && tr.gapCuts.length) events.push(...gapEvents(r,tr.gapCuts,CLD,{label:gapLabel(lt,tr,TL[r]),stops:tr.stopParams}));
