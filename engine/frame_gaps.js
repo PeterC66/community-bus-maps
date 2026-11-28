@@ -100,4 +100,36 @@ function gapLabel(lt, tr, tl) {
   return tl || null;
 }
 
-module.exports = { findGapCuts, gapEvents, gapLabel, OUT_AND_BACK };
+// The "to X" each terminus cut of route r carries -> { start, end }, each a string
+// or null. lt is internalRoads.termini[r], tr is TRIM[r], tl is terminiLabels[r].
+//
+// When both tails cut the frame each side takes its own label. When only one does,
+// the historic rule moves "the one configured label" to whichever cut exists,
+// because a hand author cannot predict which chain end the matcher calls the start
+// (66/C2/193, 2026-07-20). That rule read `end` first, so a route configured with
+// BOTH ends and cut only at its start printed its END's name on its start arm:
+// Chard's 95 "to Merriott" on the road to Taunton, and five places' worth more
+// (buses-data Development Docs/phase1-zero-touch-rerun_2026-11-28.md).
+//
+// literal (internalRoads.terminiLiteral, opt-in, absent => the historic rule) is
+// for a config whose start and end are read off the same canonical chain the
+// matcher draws, which draft_town.py's are: each cut takes its own side's label and
+// never the other's, an unset side falls back to terminiLabels only when the other
+// side is unset too, and a tail that ends on the sheet keeps its name to itself.
+function cutLabels(lt, tr, tl, literal) {
+  const eDef = lt.end !== undefined, sDef = lt.start !== undefined;
+  const own = (v) => (v === false ? null : v);
+  if (literal) {
+    const fall = (!eDef && !sDef) ? (tl || null) : null;
+    return { start: tr.startCut ? (sDef ? own(lt.start) : fall) : null,
+             end: tr.endCut ? (eDef ? own(lt.end) : fall) : null };
+  }
+  if (tr.endCut && tr.startCut) return { start: sDef ? lt.start : null, end: eDef ? lt.end : null };
+  const only = (eDef && lt.end !== false) ? lt.end
+             : (sDef && lt.start !== false) ? lt.start
+             : (tl || null);
+  return { start: tr.startCut ? (lt.start === false ? null : only) : null,
+           end: tr.endCut ? (lt.end === false ? null : only) : null };
+}
+
+module.exports = { findGapCuts, gapEvents, gapLabel, cutLabels, OUT_AND_BACK };
