@@ -143,8 +143,8 @@
       "path": "place/gen_internal.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/gen_internal.js",
-      "sha256": "ffee8bb4ed49bc9a1bafa85b16cecf7f69613c7a73fee00dfc8e7efd66645a94",
-      "vendoredOn": "2026-11-28",
+      "sha256": "5ce4d5c2d5be9bfefad4feff6e78d6edf2b9986dd9cf767b3ac93c3d6f3c2fe7",
+      "vendoredOn": "2026-11-29",
       "note": "Shared by area and place maps and vendored ONCE, here — engine/area/README.md explains why it is deliberately not copied a second time."
     },
     {
@@ -311,8 +311,8 @@
       "path": "frame_gaps.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/frame_gaps.js",
-      "sha256": "d3ed861b035215fb55ef28cbe921a9f7c28e06487e979c54ada8d1527bcc52c9",
-      "vendoredOn": "2026-11-28"
+      "sha256": "45cd51d3e47b4a49b8d2825fef3ed8932da6c13675102ad6d101cab06a32e2ff",
+      "vendoredOn": "2026-11-29"
     },
     {
       "path": "place_pointer.js",

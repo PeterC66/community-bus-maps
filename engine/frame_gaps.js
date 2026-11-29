@@ -115,7 +115,8 @@ function gapLabel(lt, tr, tl) {
 // for a config whose start and end are read off the same canonical chain the
 // matcher draws, which draft_town.py's are: each cut takes its own side's label and
 // never the other's, an unset side falls back to terminiLabels only when the other
-// side is unset too, and a tail that ends on the sheet keeps its name to itself.
+// side is unset too, and a tail that ends on the sheet never lends its name to a
+// cut (a drafted config prints it beside its terminus badge: sheetEndNames below).
 function cutLabels(lt, tr, tl, literal) {
   const eDef = lt.end !== undefined, sDef = lt.start !== undefined;
   const own = (v) => (v === false ? null : v);
@@ -132,4 +133,45 @@ function cutLabels(lt, tr, tl, literal) {
            end: tr.endCut ? (lt.end === false ? null : only) : null };
 }
 
-module.exports = { findGapCuts, gapEvents, gapLabel, cutLabels, OUT_AND_BACK };
+// The name each tail of route r that ENDS ON THE SHEET prints beside its terminus
+// badge -> { start, end }, each a string or null. The complement of cutLabels():
+// a cut tail's name is that function's, so it is null here.
+//
+// internalRoads.sheetEndNames only, which draft_town.py sets and nothing else does.
+// A hand-built town's frame is the town, and a route that ends
+// on it ends at a stop the reader sees named among the others. A drafted frame is
+// whatever the geometry spans: on Yatton (buses-data Phase 1b, after claude-skills
+// #412) it took in Worle and Wrington, and the B1 and X10 ended there with a badge
+// and no name while the build reported nothing. It is NOT implied by terminiLiteral:
+// a drafted end's name is its own place, read off its far stop, but a hand config's
+// termini are destination captions, and High Wycombe Aldi (terminiLiteral set by
+// hand at v1.45) would have printed "Totteridge" beside a 27 that runs Post Office
+// to Post Office. Absent => {null, null}, so every hand-built sheet is byte-identical.
+function sheetEndNames(lt, tr, on) {
+  const name = (v) => (typeof v === 'string' && v.trim()) ? v.trim() : null;
+  if (!on) return { start: null, end: null };
+  return { start: tr.startCut ? null : name(lt.start),
+           end: tr.endCut ? null : name(lt.end) };
+}
+
+// Queue the names sheetEndNames() gave a terminus-badge cluster, once its badge stack
+// is drawn and reserved at (bx, by). `ms` are the cluster's events, each {r, name?};
+// `bs` is badgeStack()'s {xw, h}. The plain name, not "to X", because the line stops
+// there, and through the labeller as mustPlace, so a name that cannot be placed is
+// reported rather than lost. One label per distinct name; a name two routes' ends
+// share prints in black, as a shared "to X" does. With no named member it does
+// nothing, which is every hand-built sheet.
+function queueSheetEndNames(ms, bx, by, bs, { C, LAB, inkOnWhite, placeLabel }) {
+  const byName = new Map();
+  for (const m of ms) if (m.name) { if (!byName.has(m.name)) byName.set(m.name, new Set()); byName.get(m.name).add(m.r); }
+  if (!byName.size) return;
+  const own = [bx - 2.9 - bs.xw, by - bs.h - 0.3, bx + 2.9 + bs.xw, by + bs.h + 0.3];
+  for (const [text, rs] of byName) {
+    const col = rs.size === 1 ? inkOnWhite(C[[...rs][0]] || '#333') : '#111';
+    if (LAB) LAB.add({ id: 'termend:' + [...rs].join('-') + '@' + bx.toFixed(1) + ',' + by.toFixed(1),
+      at: [bx, by], own, ownMarks: [own], text, size: 2.7, fill: col, priority: 20, wrap: false, mustPlace: true });
+    else placeLabel(bx, by, text, 2.7, col, false, null, own);
+  }
+}
+
+module.exports = { findGapCuts, gapEvents, gapLabel, cutLabels, sheetEndNames, queueSheetEndNames, OUT_AND_BACK };
