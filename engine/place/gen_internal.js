@@ -99,7 +99,7 @@
 //                                      // rotationDeg 0. Absent => no arrow (gate-safe).
 //     badgeEvery:70,                  // route badge spacing along lines (mm)
 //     termini:{ r:{start:"X",end:"Y",gap:"Z"} } // arrow labels per cut end (falls back to terminiLabels); gap: design.gapExits devices (OA-519)
-//     terminiLiteral:true,            // each cut takes ITS side's label, never the other's (draft_town.py sets it; frame_gaps.js cutLabels). Absent => a single cut takes the one configured label.
+//     terminiLiteral:true,            // each cut takes ITS side's label, never the other's (draft_town.py sets it; frame_gaps.js cutLabels). Absent => a single cut takes the one configured label. Its sibling sheetEndNames:true: a side whose line ENDS on the sheet prints its own termini name beside its terminus badge -- for drafted termini, which name each end's own place, never hand captions (draft_town.py sets it; frame_gaps.js sheetEndNames). Absent => an on-sheet end is unnamed.
 //   }
 // The build-version stamp is READ here (LEAFLET_VERSION env, else routes.json
 // "version") and passed to footerBand, which ACCEPTS AND IGNORES it: printing the
@@ -204,7 +204,7 @@ const { drawServicesPanel, readMinorityNotes } = require(_dep('services_panel.js
 const { complexityLadder, coreBoxGeometry, partnerBoxFit, partnerBoxGeometry, drawPartnerBox, thinKeep } = require(_dep('complexity_ladder.js'));
 const { northArrow } = require(_dep('north_arrow.js'));
 const { smoothCasingWidths, drawnLaneCasings } = require(_dep('casing_width.js'));
-const { findGapCuts, gapEvents, gapLabel, cutLabels } = require(_dep('frame_gaps.js'));
+const { findGapCuts, gapEvents, gapLabel, cutLabels, sheetEndNames, queueSheetEndNames } = require(_dep('frame_gaps.js'));
 const TS = require(_dep('trunk_segments.js'));
 const { featureLabels } = require(_dep('feature_labels.js'));
 const { placePointer, pointerOn, inkFromSvg } = require(_dep('place_pointer.js'));
@@ -2237,13 +2237,14 @@ if(IR && TRIM){
     return Math.hypot(dx,dy)-(a.r+b.r);
   };
   const badgeClash=(x,y,w,h,r)=>bboxes.some(b=>-badgeGap(b,{x,y,w,h,r}) > TBOL);
-  const termBadge=(p,r,grp)=>{
+  // name: an on-sheet end's own name, drafted configs only (frame_gaps.js sheetEndNames, queueSheetEndNames).
+  const termBadge=(p,r,grp,name)=>{
     if(inCore(p)) return;                                      // coreBox owns the centre
     // and never on an end whose run was dropped as a stub (see clipOutCore)
     if(CORERUNS && !(CORERUNS[r]||[]).some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<0.05)) return;
     const anc=(atco2ll[ANCHOR]||baseOv[ANCHOR])?XYS(ANCHOR):null;
     if(anc && Math.hypot(p[0]-anc[0],p[1]-anc[1])<8) return;   // not at the interchange knot
-    termEvents.push({p,r,grp:grp||[r]});
+    termEvents.push(name ? {p,r,grp:grp||[r],name} : {p,r,grp:grp||[r]});
   };
   // Draw the collected in-town terminus badges, merging any that would print on
   // each other. Single-link clustering in `order` sequence, so it is deterministic.
@@ -2328,6 +2329,7 @@ if(IR && TRIM){
       noteBadge(bpx,bpy,2.6+bs.xw,bs.h,2.6);
       reserve(bpx-2.8-bs.xw,bpy-bs.h-0.2,bpx+2.8+bs.xw,bpy+bs.h+0.2,
               'the '+list.join('/')+' terminus badge');
+      queueSheetEndNames(ms, bpx, bpy, bs, { C, LAB, inkOnWhite, placeLabel });
     }
   }
   // -- consolidate frame-cut termini into ONE box per exit cluster (item 5,
@@ -2569,14 +2571,14 @@ if(IR && TRIM){
     symbols:pois.map(poiSite).filter(Boolean).map(q=>[q.x-POI_HALF,q.y-POI_HALF,q.x+POI_HALF,q.y+POI_HALF]),
     ink:new Labeller({ page:[W,H] }).stampSvg(s, (st,w)=>new Set(Object.values(C).concat(TRUNKCFG.color).map(v=>String(v).toLowerCase())).has(String(st).toLowerCase())||(w>=0.5&&rawLumHex(st)<0.62)).ink });
   for(const r of order){ const tr=TRIM[r]; if(!tr)continue;
-    const closed = tr.pts.length>2 && Math.hypot(tr.pts[0][0]-tr.pts[tr.pts.length-1][0], tr.pts[0][1]-tr.pts[tr.pts.length-1][1])<2;
+    const closed = tr.pts.length>2 && Math.hypot(tr.pts[0][0]-tr.pts[tr.pts.length-1][0], tr.pts[0][1]-tr.pts[tr.pts.length-1][1])<2, nm=sheetEndNames(((IR.termini||{})[r])||{},tr,IR.sheetEndNames===true);
     if(!closed){
       if(!tr.endCut   && tr.pts.length>=2 && inFrame(tr.pts[tr.pts.length-1])){
         const g=badgeGroup(r,segIdxOf(tr,tr.pts.length-2));
-        if(g) termBadge(tr.pts[tr.pts.length-1],r,g); }
+        if(g) termBadge(tr.pts[tr.pts.length-1],r,g,nm.end); }
       if(!tr.startCut && tr.pts.length>=2 && inFrame(tr.pts[0])){
         const g=badgeGroup(r,segIdxOf(tr,0));
-        if(g) termBadge(tr.pts[0],r,g); }
+        if(g) termBadge(tr.pts[0],r,g,nm.start); }
     }
   }
   drawTermBadges();                            // OA-023: collect, merge, then draw
