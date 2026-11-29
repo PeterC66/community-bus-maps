@@ -143,7 +143,7 @@
       "path": "place/gen_internal.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/gen_internal.js",
-      "sha256": "5ce4d5c2d5be9bfefad4feff6e78d6edf2b9986dd9cf767b3ac93c3d6f3c2fe7",
+      "sha256": "17f771c8b6edee4d6c4092c38426674c6cfb3aa7a649591f98d24e77f7cc7e00",
       "vendoredOn": "2026-11-29",
       "note": "Shared by area and place maps and vendored ONCE, here — engine/area/README.md explains why it is deliberately not copied a second time."
     },
@@ -175,8 +175,8 @@
       "path": "fit_set.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/fit_set.js",
-      "sha256": "42a3c9d8b8bd6f9f81a5cfe67aa1e21d46a6483f08d42588389d1da3c94f547a",
-      "vendoredOn": "2026-08-27",
+      "sha256": "e2a817a5548d8d4b04c5058ef7ffb7a5223429f517fbf3e0583bf714e6217e71",
+      "vendoredOn": "2026-11-29",
       "note": "Which stops the frame is fitted to. Required at load by gen_internal.js."
     },
     {

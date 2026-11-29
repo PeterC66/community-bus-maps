@@ -100,6 +100,7 @@
 //     badgeEvery:70,                  // route badge spacing along lines (mm)
 //     termini:{ r:{start:"X",end:"Y",gap:"Z"} } // arrow labels per cut end (falls back to terminiLabels); gap: design.gapExits devices (OA-519)
 //     terminiLiteral:true,            // each cut takes ITS side's label, never the other's (draft_town.py sets it; frame_gaps.js cutLabels). Absent => a single cut takes the one configured label. Its sibling sheetEndNames:true: a side whose line ENDS on the sheet prints its own termini name beside its terminus badge -- for drafted termini, which name each end's own place, never hand captions (draft_town.py sets it; frame_gaps.js sheetEndNames). Absent => an on-sheet end is unnamed.
+//     fitAround:{radiusKm:1.2, minHalfKm:0.5}, // the frame is every drawn stop within radiusKm of the anchor, the anchor, and a square minHalfKm either side of it -- distance, not ATCO prefix (draft_town.py sets it; fit_set.js says why, buses-data plan T3). Absent => the prefix rule.
 //   }
 // The build-version stamp is READ here (LEAFLET_VERSION env, else routes.json
 // "version") and passed to footerBand, which ACCEPTS AND IGNORES it: printing the
@@ -863,7 +864,7 @@ if((poiReport.namelessKeptByTier||[]).length) process.stderr.write('poi.tiers: '
 // WHICH STOPS THE FRAME IS FITTED TO now lives in fit_set.js, with the Ramsey
 // measurement that produced the off-path rule. The warning stays here so it sits
 // with the other build messages, and so the module itself writes nothing.
-const _fit = fitSet({ routes, atco2ll, ir: IR, intownCfg: ICFG, routePaths: RP, prefix: PREFIX });
+const _fit = fitSet({ routes, atco2ll, ir: IR, intownCfg: ICFG, routePaths: RP, prefix: PREFIX, anchor: atco2ll[ANCHOR] });   // anchor: internalRoads.fitAround (plan T3)
 const stopPts = partnerBoxFit({ PBOX: DESIGN.partnerBox, atco2ll, refuse, say: m=>console.error(m), core: _fit.stopPts.length }) || _fit.stopPts;  // OA-089
 if (_fit.excluded) {
   process.stderr.write('fit: '+_fit.excluded+' core stop'+(_fit.excluded>1?'s':'')+' more than '
@@ -1047,8 +1048,10 @@ const seatStranded=()=>optInNote(seatStrandedSymbols(STRANDED, { free:DESIGN.str
  * at the foot of this file NAMES any `must` it dropped. A customer's answer that
  * failed in silence is worse than one we never asked for. */
 const MUST = new Set();
+const POI_DRAWN=new Set();                      // every POI whose symbol poiMark drew (design.keyDrawnOnly)
 function poiMark(p){
   const s=poiSite(p); if(!s) return;
+  POI_DRAWN.add(p);
   const {k,u,o,x,y}=s;
   out(gk('poi',k,icon(p.cat,x,y,2.1,ICON_INK,ICON_SET)));
   const auto = printsName(p);   // the rule lives in poi_select.js — it had two copies
@@ -1687,7 +1690,11 @@ function panelDeps(sink){ return {
   out: sink, esc, badge, badgeXWs, icon,
   OV, RJ, DESIGN, INTDESC, FONT,
   PANEL_SCALE_ON, PRINT_SAFE, FOOTER_SAFE, FOOTER_PLATE_TOP,
-  CORR, CPAL, laneKey, TRIM, panelOrder, order, pois,
+  CORR, CPAL, laneKey, TRIM, panelOrder, order,
+  // design.keyDrawnOnly (the drafter's, plan T3): the Key earns a row from a symbol
+  // DRAWN on this sheet, not from a POI the pull found -- Matlock's listed a hospital,
+  // a library and a theatre, every one of them outside the frame. Absent => as before.
+  pois: DESIGN.keyDrawnOnly===true ? pois.filter(p=>POI_DRAWN.has(p)) : pois,
   FTIER, FTIER_LABEL, IR, ICON_INK, ICON_SET, MINORITY: readMinorityNotes(DIR, { atco2name, override: RJ.minorityNote }),
 }; }
 reserve(197,0,297,210,'the services panel', !EXIT_IN_PANEL);
