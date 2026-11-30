@@ -854,9 +854,10 @@ function clearSpot(x, y, free, reach = OPT_IN_REACH) {
 const givesWay = (p, o) => isOptInSymbol(p.cat) && p.tier !== 'must' && !(o && (o.pos || o.move));
 
 /* Each site {p, t} in order: placed at its nearest free spot, or returned as left off. */
-function placeOptInSymbols(sites, { free, place, reach = OPT_IN_REACH }) {
+function placeOptInSymbols(sites, { free, place, reach = OPT_IN_REACH, admit }) {
   const off = [];
   for (const e of sites) {
+    if (admit && !admit(e)) continue;   // design.landmarkRule's budget (landmark_rule.js), which records why
     const at = clearSpot(e.t.x, e.t.y, free, reach);
     if (at) place(e, at); else off.push(e);
   }
@@ -877,9 +878,10 @@ function placeOptInSymbols(sites, { free, place, reach = OPT_IN_REACH }) {
  * Aldi and Heron Foods, and a pub is not worth a core name. Unnamed symbols have
  * nothing else to lose and stay off. Returns the sites still left off.
  */
-function seatStrandedSymbols(sites, { free, ctx, seat, reach = OPT_IN_REACH }) {
+function seatStrandedSymbols(sites, { free, ctx, seat, reach = OPT_IN_REACH, admit }) {
   const left = [];
   for (const e of sites) {
+    if (admit && !admit(e)) continue;
     const named = !!(e.p && typeof e.p.name === 'string' && e.p.name.trim());
     const at = named ? clearSpot(e.t.x, e.t.y, (x, y) => free(x, y) && safe(ctx, e, x, y), reach) : null;
     if (at) seat(e, at); else left.push(e);

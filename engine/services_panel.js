@@ -129,6 +129,7 @@ function drawServicesPanel(deps) {
     FOOTER_SAFE, FOOTER_PLATE_TOP,     // what the Key's pitch must clear
     CORR, CPAL, laneKey,               // the corridor families and their palette
     TRIM,                              // drawn geometry, to spot a badged-but-undrawn service
+    FRAME,                             // the map frame: geometry wholly outside it is clipped away
     panelOrder, order,                 // the panel's list order; the DRAWN order
     pois,                              // which Key pictogram rows this sheet earns
     FTIER, FTIER_LABEL,                // design.frequencyTiers and its default words
@@ -269,7 +270,24 @@ function drawServicesPanel(deps) {
    * warning is unconditional (stderr changes no bytes); the words on the sheet are
    * gated, like everything else here.
    */
-  const NOT_DRAWN = new Set(panelOrder.filter(r=>!(TRIM && TRIM[r] && TRIM[r].pts && TRIM[r].pts.length>=2)));
+  /* A LINE CAN HAVE POINTS AND STILL DRAW NOTHING. gen_internal.js keeps a route's
+   * whole path when none of its stops lands inside the frame, and the path is then
+   * clipped away entirely. Siddick's 30 (buses-data plan, third sample, 30 November
+   * 2026) had a 24-point path, all of it 20 mm below the page, because its road match
+   * failed and every stop projected onto one point 4 km south: the panel saw points,
+   * stayed silent, and the reader got a badge with no line and no word. So a route is
+   * drawn only when some stretch of its path is inside the frame. */
+  const drawsInFrame = (pts) => {
+    if (!FRAME) return true;
+    const inF = (x, y) => x >= FRAME.x0 && x <= FRAME.x1 && y >= FRAME.y0 && y <= FRAME.y1;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));   // a sample a millimetre
+      for (let k = 0; k <= n; k++) if (inF(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)) return true;
+    }
+    return false;
+  };
+  const NOT_DRAWN = new Set(panelOrder.filter(r=>!(TRIM && TRIM[r] && TRIM[r].pts && TRIM[r].pts.length>=2 && drawsInFrame(TRIM[r].pts))));
   for(const r of NOT_DRAWN)
     process.stderr.write(`panel: service ${r} is badged in the Services panel but draws no line on the map — either its geometry is missing/trimmed away, or the row should say it is not shown.\n`);
   // Appended to the row's own subtitle so it inherits that row's size and colour
@@ -350,6 +368,22 @@ function drawServicesPanel(deps) {
     if(want >= 2.4) return Math.floor(want*100)/100;
     process.stderr.write(`panel: service ${routeKey}'s subtitle "${sub}" needs ${want.toFixed(2)}mm type to fit its column, below the 2.4mm print floor — shorten it in routes.json internalDesc.\n`);
     return 2.4;
+  }
+  /* THE TITLE HAD NO FIT AT ALL. subFit measured the subtitle from the start, and the
+   * bold line above it ran on past the trim: Spennymoor's "Spennymoor – West Auckland /
+   * Newcastle upon Tyne" printed as "…Newcastle upon Tyn" (buses-data plan, third
+   * sample, 30 November 2026), and Rolleston on Dove, Swadlincote and Sonning Common
+   * did the same in T4. A drafted title is "<town> – <ends>" with no one to shorten it,
+   * so it is shrunk to fit, down to the panel's own subtitle size; below that it is
+   * left at the floor and said, as subFit says it. */
+  function titleFit(routeKey, title, x, size, right){
+    if(!title || PRINT_SAFE==null) return size;
+    const w = FONT.textWidth(title, size, true);
+    if(x + w <= right) return size;
+    const floor = Math.min(size, 2.9), want = size * (right - x) / w;
+    if(want >= floor) return Math.floor(want*100)/100;
+    process.stderr.write(`panel: service ${routeKey}'s title "${title}" needs ${want.toFixed(2)}mm type to fit its column, below the ${floor}mm floor — shorten it in routes.json internalDesc.\n`);
+    return floor;
   }
 
   out(`<text x="${PX}" y="${py}" font-family="Arial" font-weight="bold" font-size="${PS?PS.head:5}" fill="#222">Services</text>`);
@@ -565,7 +599,7 @@ function drawServicesPanel(deps) {
           else py += gapDown(PS.head,AIR_BELOW_HEAD,RISE_ROW) + 0.6;
         } else py += (g.name && i===0) ? PROW-1.5 : PROW;
         badge(PX+4+PXW,py,r,PBR);
-        out(`<text x="${PX+10+2*PXW}" y="${py-0.6}" font-family="Arial" font-weight="bold" font-size="${PS?PS.title:3.5}" fill="#111">${esc(d[0])}</text>`);
+        out(`<text x="${PX+10+2*PXW}" y="${py-0.6}" font-family="Arial" font-weight="bold" font-size="${titleFit(r,d[0],PX+10+2*PXW,PS?PS.title:3.5,PAGE_W-(PRINT_SAFE||0))}" fill="#111">${esc(d[0])}</text>`);
         // subFit — see the plain branch below. This grouped branch is a FOURTH copy of
         // the same three lines and was missed on the first pass, which is exactly how
         // St Ives shipped "…gaps of over 2 ho" and "…morning & evening or" running off
@@ -649,7 +683,7 @@ function drawServicesPanel(deps) {
     if(PS&&firstRow) py += gapDown(PS.head,AIR_BELOW_HEAD,RISE_ROW)+0.6; else py+=PROW;
     firstRow=false;
     badge(PX+4+PXW,py,r,PBR);
-    out(`<text x="${PX+10+2*PXW}" y="${py-0.6}" font-family="Arial" font-weight="bold" font-size="${PS?PS.title:3.5}" fill="#111">${esc(d[0])}</text>`);
+    out(`<text x="${PX+10+2*PXW}" y="${py-0.6}" font-family="Arial" font-weight="bold" font-size="${titleFit(r,d[0],PX+10+2*PXW,PS?PS.title:3.5,PAGE_W-(PRINT_SAFE||0))}" fill="#111">${esc(d[0])}</text>`);
     // subFit: one column, so the boundary is the print-safe trim (the sheet is 297mm
     // wide). With printSafe absent this keeps the old behaviour — nothing to measure to.
     const _sx=PX+10+2*PXW, _ssz=PS?PS.sub:2.8, _stext=panelSub(r,d[1],_sx,_ssz);
@@ -664,7 +698,6 @@ function drawServicesPanel(deps) {
   // A pinned keyAt.y still wins — the two-column towns place the Key beside the
   // map, not under the list, and only the town knows where that is.
   if(PS && !(PCOLS&&PCOLS.keyAt&&PCOLS.keyAt.y!=null)) py = lastSubY + gapDown(PS.sub,AIR_ABOVE_HEAD,PS.head*CAP) - 10;
-  py+=10; out(`<text x="${KX}" y="${py}" font-family="Arial" font-weight="bold" font-size="${PS?PS.head:4.4}" fill="#222">Key</text>`);
   // Only list a category actually drawn on this sheet, the same rule the
   // 'allotments' row already followed on its own — an unused row is dead
   // weight that can crowd out real content below it (High Wycombe's Key listed
@@ -689,6 +722,11 @@ function drawServicesPanel(deps) {
   if(pois.some(p=>p.cat==='pub')) key.push(['pub','Pub']);
   // `station` is the third (OA-453), appended last in the same shape.
   if(pois.some(p=>p.cat==='station')) key.push(['station','Railway station']);
+  /* A Key with nothing to explain prints no heading. design.keyDrawnOnly can leave a
+   * sheet no symbol, and a draft with no frequency tiers then printed "Key" over nothing
+   * (Nettleton under design.landmarkRule, plan T5). The rows are worked out above it now,
+   * which moves no mark: a sheet with any row prints exactly what it did. */
+  py+=10; if(key.length || FTIER) out(`<text x="${KX}" y="${py}" font-family="Arial" font-weight="bold" font-size="${PS?PS.head:4.4}" fill="#222">Key</text>`);
   /* design.keyCols — lay the pictogram rows out in N columns instead of one.
    *
    * The Services panel is ~92mm wide and a Key row is a 4mm symbol plus a name; the longest
