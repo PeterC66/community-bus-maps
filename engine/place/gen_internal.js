@@ -194,6 +194,7 @@ const { Labeller } = require(_LABELLER);
 const _from = siblingOf(_LABELLER);   // see engine_paths.js: the metrics table follows the labeller
 const FONT = require(_from('font_metrics.js'));
 const LN = require(_dep('lane_normals.js'));
+const { landmarkRule, landmarkBudget, landmarkReport, REACH_MM: LM_REACH } = require(_dep('landmark_rule.js'));   // design.landmarkRule (buses-data plan T5)
 const { selectPois, placerIds, mergePoiOverlay, printsName, labelPriority, poiLabelOverride, culledAfterTiers, culledAfterTiersNote, poiOverride, givesWay, placeOptInSymbols, seatStrandedSymbols, optInNudge, optInNote, pushOffBoxes } = require(_dep('poi_select.js'));
 const { fitSet } = require(_dep('fit_set.js'));
 const { projection } = require(_dep('projection.js'));
@@ -589,7 +590,15 @@ if(RJ.features && RJ.features.length){
   // time — a label pointing at nothing is worse than no label.
   const seen={};
   for(const f of FEATURES){
-    if(seen[f.key]) console.error('features: two entries share the key "'+f.key+'" ("'+seen[f.key]
+    // With labelPos:"auto" it is worse than shared geometry: the auto pass files each
+    // solved position under the key, so the second name overwrites the first's spot
+    // and BOTH print there, one over the other — Frodsham's "Halton Curve" over
+    // "Railway", and three more drafts in the third sample (buses-data plan, 30
+    // November 2026). That garbles the sheet, so it is refused, not warned.
+    if(seen[f.key]!==undefined && FEATURES.some(g=>g.key===f.key && g.labelPos==='auto'))
+      refuse('features: two entries share the key "'+f.key+'" ("'+seen[f.key]+'" and "'+f.label
+        +'") and one is labelPos:"auto", so both names would print at ONE spot, one over the other. Give them distinct keys.');
+    else if(seen[f.key]!==undefined) console.error('features: two entries share the key "'+f.key+'" ("'+seen[f.key]
       +'" and "'+f.label+'") — features_geo.json is keyed by `key`, so they will draw the SAME geometry. Give them distinct keys.');
     seen[f.key]=f.label;
     if(f.label && !(f.geo||[]).length) console.error('features: "'+f.label+'" (key "'+f.key
@@ -820,9 +829,10 @@ const POI = mergePoiOverlay(RJ.poi, OV);
 // stays here: the module is given elements, in file order, because that order
 // decides which of two duplicates survives.
 const poiReport = {};
-const pois = selectPois(
-  ['osm.json','osm2.json'].map(f => JSON.parse(fs.readFileSync(DIR+'/'+f,'utf8')).elements),
-  POI, poiReport), poiUid = placerIds(pois);   // one placer identity per POI (OA-250)
+// design.landmarkRule: a place's OpenStreetMap `short_name`, where it has one, is the name it is drawn under.
+const POI_ELS = ['osm.json','osm2.json'].map(f => JSON.parse(fs.readFileSync(DIR+'/'+f,'utf8')).elements
+  .map(e => DESIGN.landmarkRule && e.tags && e.tags.short_name ? { ...e, tags: { ...e.tags, name: e.tags.short_name } } : e));
+const pois = selectPois(POI_ELS, POI, poiReport), poiUid = placerIds(pois);   // one placer identity per POI (OA-250)
 /* A `poi.tiers` key that named nothing is the one way the customer's answer can
  * fail in silence — they classified a place, and no sheet ever changed. Say so at
  * build time, where whoever wrote the key is standing. */
@@ -880,6 +890,12 @@ if (_fit.excluded) {
 const _proj = projection({ stopPts, atco2ll, ANCHOR, IR, ZOOM, OV, FIXED_ORIENTATION,
                            FOOTER_SAFE, FOOTER_PLATE_TOP, DESIGN });
 const { XY, MX0, MX1, MY0, MY1, sc, theta, APPLIED_ROTATION_DEG, CPF, R1, LENSES } = _proj;
+/* design.landmarkRule (buses-data plan T5): candidates, scores and a per-sheet budget in landmark_rule.js; every symbol then gives way. */
+const LMR = DESIGN.landmarkRule ? landmarkRule({ pois, elements: POI_ELS.flat(),
+  stopLL: [...new Set(Object.values(routes).flat())].map(a => atco2ll[a]).filter(Boolean), today: new Date().toISOString().slice(0, 10) }) : null;
+if(LMR) pois.splice(0, pois.length, ...LMR.kept);
+const LMB = LMR && landmarkBudget({ frame: { x0: MX0, y0: MY0, x1: MX1, y1: MY1 } }), lmAdmit = LMB ? (e => LMB.admit(e.p, ...XY(e.p.ll))) : undefined;
+const GIVES_WAY = LMR ? ((p, o) => !(o && (o.pos || o.move))) : givesWay;
 if(EDK) console.error('VIEWPORT '+JSON.stringify(_proj.viewport));
 // ---- stop-position overrides (page mm), two layers so editing one route never
 //      moves another route that shares the stop -----------------------------------
@@ -984,7 +1000,7 @@ const poiCulled=new Map();                      // poi key -> 'hide' | 'frame' |
 function spreadIcons(obs){
   const S=[]; const cap=(DESIGN.spreadMax!=null?DESIGN.spreadMax:2.6);
   const sep=(DESIGN.iconMinSep!=null?DESIGN.iconMinSep:3.2);
-  for(const p of pois){ const s=poiSite(p); if(!s || givesWay(p,s.o)) continue;
+  for(const p of pois){ const s=poiSite(p); if(!s || GIVES_WAY(p,s.o)) continue;
     S.push({k:s.u, x0:s.x, y0:s.y, x:s.x, y:s.y, pinned:!!(s.o.pos||s.o.move)}); }
   for(let it=0; it<24; it++){
     let worst=0;
@@ -1010,7 +1026,7 @@ function spreadIcons(obs){
   }
 }
 function reserveIcons(){
-  for(const p of pois){ const s=poiSite(p); if(s && !givesWay(p,s.o)) reserveIcon(s); }
+  for(const p of pois){ const s=poiSite(p); if(s && !GIVES_WAY(p,s.o)) reserveIcon(s); }
 }
 function reserveIcon(s){
   const b=[s.x-POI_HALF, s.y-POI_HALF, s.x+POI_HALF, s.y+POI_HALF];
@@ -1026,14 +1042,20 @@ function reserveIcon(s){
 // OA-522: an opt-in symbol gives way, placed LAST and clear of route ink, badges and all reserved (poi_select.js).
 const optInFree=(x,y)=>{ const b=[x-POI_HALF, y-POI_HALF, x+POI_HALF, y+POI_HALF]; return inFrame([x,y]) && !inCore([x,y]) && !overlapsRound(b) && !BADGE_MARKS.some(m=>hit(b,[m.x-m.w, m.y-m.h, m.x+m.w, m.y+m.h])); };
 const optInInkFree=(()=>{ let INK=null; return (x,y)=>{ if(!INK){ const pal=new Set(Object.values(C||{}).map(v=>String(v).toLowerCase())); INK=new Labeller({ page:[W,H] }).stampSvg(s, st=>pal.has(st)).ink; } return optInFree(x,y) && !INK.any([x-POI_HALF+0.3, y-POI_HALF+0.3, x+POI_HALF-0.3, y+POI_HALF-0.3]); }; })();   // route ink read once, shared by both looks
+/* design.landmarkRule: a mustPlace label (an exit or gap caption, an on-sheet end's name) is solved after the symbols and may print over one
+ * (Huntingdon's "to Chatteris", Yeadon's "Guiseley", T5). Under the rule the symbol gives way: none within such a label's reach of its anchor. */
+const lmFree=(x,y)=>optInInkFree(x,y) && !(LAB?LAB.items:[]).some(t=>{ if(!t.mustPlace || !t.at) return false;
+  const o=t.own||[t.at[0],t.at[1],t.at[0],t.at[1]], w=t.text.length*t.size*0.52+POI_HALF+1, h=t.size+POI_HALF+3;   // beside the badge stack it names
+  return x>o[0]-w && x<o[2]+w && y>o[1]-h && y<o[3]+h; });
 function placeOptIns(){
-  const mine=pois.map(p=>({p,t:poiSite(p)})).filter(e=>e.t && givesWay(e.p,e.t.o)); if(!mine.length) return;
-  const off=placeOptInSymbols(mine, { free:optInInkFree, place:(e,at)=>{ optInNudge(poiNudge,e,at); reserveIcon(poiSite(e.p)); } });
+  const mine=pois.map(p=>({p,t:poiSite(p)})).filter(e=>e.t && GIVES_WAY(e.p,e.t.o)); if(!mine.length) return;
+  const off=placeOptInSymbols(mine, { free:LMR?lmFree:optInInkFree, admit:lmAdmit, ...(LMR?{reach:LM_REACH}:{}), place:(e,at)=>{ optInNudge(poiNudge,e,at); reserveIcon(poiSite(e.p)); if(LMB) LMB.take(e.p, ...XY(e.p.ll)); } });
   for(const e of off){ OPTIN_OFF.add(e.t.u); STRANDED.push(e); }
+  if(LMB) for(const e of mine) if(LMB.refused.has(e.p)) OPTIN_OFF.add(e.t.u);   // over the budget: left off, not stranded
 }
 // OA-559: once every label is queued, a NAMED symbol left off is seated where it unseats no label and its own name seats (poi_select.js). Route ink is allowed unless a map sets design.strandedOnInk:false (Godmanchester Co-op Cambridge Road v1.30 seated two pubs on the X3 ribbon; Beaconsfield's The Chiltern and Ely's The High Flyer are seated on ink on purpose).
-const seatStranded=()=>optInNote(seatStrandedSymbols(STRANDED, { free:DESIGN.strandedOnInk===false ? optInInkFree : optInFree, ctx:{ LAB, labelRequest, poiBox, notToScale:RJ.notToScale, half:POI_HALF },
-  seat:(e,at)=>{ optInNudge(poiNudge,e,at); OPTIN_OFF.delete(e.t.u); reserveIcon(poiSite(e.p)); poiMark(e.p); } }).map(e=>e.p.name||e.p.cat));
+const seatStranded=()=>optInNote(seatStrandedSymbols(STRANDED, { free:LMR ? lmFree : DESIGN.strandedOnInk===false ? optInInkFree : optInFree, ctx:{ LAB, labelRequest, poiBox, notToScale:RJ.notToScale, half:POI_HALF },
+  admit:lmAdmit, ...(LMR?{reach:LM_REACH}:{}), seat:(e,at)=>{ optInNudge(poiNudge,e,at); OPTIN_OFF.delete(e.t.u); reserveIcon(poiSite(e.p)); poiMark(e.p); if(LMB) LMB.take(e.p, ...XY(e.p.ll)); } }).map(e=>e.p.name||e.p.cat));
 /* The `must` tier (poi.tiers — OA-202, and the key OA-066 had been waiting for).
  * Three things follow from a customer saying a place matters, and they are one
  * decision rather than three switches: the name is PRINTED whatever the category
@@ -1691,6 +1713,7 @@ function panelDeps(sink){ return {
   OV, RJ, DESIGN, INTDESC, FONT,
   PANEL_SCALE_ON, PRINT_SAFE, FOOTER_SAFE, FOOTER_PLATE_TOP,
   CORR, CPAL, laneKey, TRIM, panelOrder, order,
+  FRAME: { x0: MX0, y0: MY0, x1: MX1, y1: MY1 },   // a line wholly outside it draws nothing (Siddick's 30)
   // design.keyDrawnOnly (the drafter's, plan T3): the Key earns a row from a symbol
   // DRAWN on this sheet, not from a POI the pull found -- Matlock's listed a hospital,
   // a library and a theatre, every one of them outside the frame. Absent => as before.
@@ -2880,7 +2903,8 @@ for(const [road,as] of roads){
 }
 
 // POIs (on top of lines)
-{ placeOptIns(); pois.forEach(poiMark); const note=seatStranded(); if(note) process.stderr.write(note+GUARD_NL); }
+{ placeOptIns(); pois.forEach(poiMark); const note=seatStranded(); if(note) process.stderr.write(note+GUARD_NL);
+  if(LMR) fs.writeFileSync(DIR+'/landmarks.json', JSON.stringify(landmarkReport(LMR, LMB, pois.filter(p=>POI_DRAWN.has(p)), pois.filter(p=>!POI_DRAWN.has(p) && poiCulled.get(p.cat+':'+p.name)===undefined)),null,2)); }
 
 // ---- map notes — drawn here, on top of the map; CLAIMED far above ----------
 // The layout, the wrap, the footer warning and the reservation all happened in the
@@ -3203,20 +3227,38 @@ if(LAB && PIDX!==false && PANEL && PANEL.endY!=null){
       out(LAB.indexSvg());                             // the markers, on the map
       out(`<text x="${X0}" y="${HEADBASE.toFixed(2)}" font-family="Arial" font-weight="bold" font-size="${HEADSZ}" fill="#111">${esc(cfg.heading||'Numbered on the map')}</text>`);
       const cut=[];
+      /* A NAME TOO LONG FOR ITS COLUMN IS SHORTENED, AND SAID SO. Ellipsis is a
+       * poor answer and it is the least poor one available: the alternatives are
+       * a second line (which makes the capacity depend on the layout that depends
+       * on the capacity) and a name printed across the column boundary. The full
+       * string is in indexed.json either way, and every shortened one is named on
+       * stderr so a town can shorten it deliberately in its own config.
+       *
+       * TWO SHORTENED NAMES MUST NOT READ THE SAME. Market Harborough's items 3 and 4,
+       * "Market Harborough Leisure Centre" and "Market Harborough Leisure Centre
+       * Playing Fields", both printed as "Market Harborough Leisure Cen\u2026" (buses-data
+       * plan, third sample, 30 November 2026), so the numbers named nothing. Two
+       * steps, both only when a name does not fit: a leading town name the title
+       * already gives is dropped first, and if two names still shorten to one text,
+       * each is cut in the MIDDLE so its distinguishing end survives. */
+      const TOWN_LEAD = new RegExp('^'+String(RJ.town||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+', 'i');
+      const shorten = (s, mid) => {
+        if(FONT.textWidth(s,SZ,false) <= NAMEW) return s;
+        if(RJ.town && TOWN_LEAD.test(s) && s.replace(TOWN_LEAD,'').split(/\s+/).length>=2) s=s.replace(TOWN_LEAD,'');
+        if(FONT.textWidth(s,SZ,false) <= NAMEW) return s;
+        if(!mid){ let t=s; while(t.length>4 && FONT.textWidth(t+'\u2026',SZ,false) > NAMEW) t=t.slice(0,-1); return t.replace(/[ ,.]+$/,'')+'\u2026'; }
+        let a=Math.ceil(s.length/2), b=a;
+        while(a>2 && FONT.textWidth(s.slice(0,a).trimEnd()+'\u2026'+s.slice(b).trimStart(),SZ,false) > NAMEW){ if(a>s.length-b) a--; else b++; }
+        return s.slice(0,a).trimEnd()+'\u2026'+s.slice(b).trimStart();
+      };
+      const SHOWN = rows.map(r=>shorten(r.text,false));
+      for(let i=0;i<SHOWN.length;i++) for(let j=i+1;j<SHOWN.length;j++)
+        if(SHOWN[i]===SHOWN[j] && rows[i].text!==rows[j].text){ SHOWN[i]=shorten(rows[i].text,true); SHOWN[j]=shorten(rows[j].text,true); }
       rows.forEach((r,i)=>{
         const c = Math.floor(i/perCol), rx = X0 + c*COLW;
         const y = first + (i - c*perCol)*PITCH;
-        /* A NAME TOO LONG FOR ITS COLUMN IS SHORTENED, AND SAID SO. Ellipsis is a
-         * poor answer and it is the least poor one available: the alternatives are
-         * a second line (which makes the capacity depend on the layout that depends
-         * on the capacity) and a name printed across the column boundary. The full
-         * string is in indexed.json either way, and every shortened one is named on
-         * stderr so a town can shorten it deliberately in its own config. */
-        let t = r.text;
-        if(FONT.textWidth(t,SZ,false) > NAMEW){
-          while(t.length>4 && FONT.textWidth(t+'\u2026',SZ,false) > NAMEW) t=t.slice(0,-1);
-          t=t.replace(/[ ,.]+$/,'')+'\u2026'; cut.push(r.text);
-        }
+        const t = SHOWN[i];
+        if(t!==r.text) cut.push(r.text);
         out(`<text x="${(rx+NUMW-1.2).toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-weight="bold" font-size="${SZ}" fill="#111" text-anchor="end">${r.n}</text>`);
         out(`<text x="${(rx+NUMW).toFixed(2)}" y="${y.toFixed(2)}" font-family="Arial" font-size="${SZ}" fill="#222">${esc(t)}</text>`);
         IDXROWS.push({ n:r.n, text:r.text, id:r.id, at:r.at });

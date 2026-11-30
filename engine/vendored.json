@@ -143,8 +143,8 @@
       "path": "place/gen_internal.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/gen_internal.js",
-      "sha256": "17f771c8b6edee4d6c4092c38426674c6cfb3aa7a649591f98d24e77f7cc7e00",
-      "vendoredOn": "2026-11-29",
+      "sha256": "8d4ad4cb9712eebf0a04234951704ea6a2b87aa993753c6a6b49c5dadf65a4a1",
+      "vendoredOn": "2026-11-30",
       "note": "Shared by area and place maps and vendored ONCE, here — engine/area/README.md explains why it is deliberately not copied a second time."
     },
     {
@@ -167,8 +167,8 @@
       "path": "poi_select.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/poi_select.js",
-      "sha256": "7a249b86ab1e8cda215982593b1acab34e74e651397013c25a680122464c25d0",
-      "vendoredOn": "2026-10-04",
+      "sha256": "8c25982c0da25faf3dce8aba0e61920f5a7a1f2eb3a47bfc435e6d3cf5581bf1",
+      "vendoredOn": "2026-11-30",
       "note": "Which OSM elements become drawable POIs. Required at load by gen_internal.js."
     },
     {
@@ -223,8 +223,8 @@
       "path": "services_panel.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/services_panel.js",
-      "sha256": "6291180d98cec86f7580bf317a3bab08b71a43edec227ad0d6d9389830c4aaae",
-      "vendoredOn": "2026-10-05",
+      "sha256": "6438bf22159e049a3619ad34721c68fcc94a3d5e33f8022c0c4ade93bd63fe22",
+      "vendoredOn": "2026-11-30",
       "note": "The sheet's right-hand column: the Services list in its four layouts, the pictogram Key, the frequency-tier rows and the fare note. Required at load by gen_internal.js."
     },
     {
@@ -348,6 +348,13 @@
       "source": "make-bus-leaflet/assets/note_place.js",
       "sha256": "97464eeebc787e03507b51942e33d97b75df52d29bc2a5d9325df6d3f61951f8",
       "vendoredOn": "2026-10-04"
+    },
+    {
+      "path": "landmark_rule.js",
+      "kind": "vendored",
+      "source": "make-bus-leaflet/assets/landmark_rule.js",
+      "sha256": "95b13128f8a9b15eb2967cb7844f5797bd27f9ef088731a24a7aafbea8ee8a28",
+      "vendoredOn": "2026-11-30"
     }
   ]
 }
