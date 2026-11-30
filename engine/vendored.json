@@ -353,7 +353,7 @@
       "path": "landmark_rule.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/landmark_rule.js",
-      "sha256": "95b13128f8a9b15eb2967cb7844f5797bd27f9ef088731a24a7aafbea8ee8a28",
+      "sha256": "6aa50043fe946aa63db20b4b16cddbfa8fdfe2f1d31f173fc9fac88f97d85073",
       "vendoredOn": "2026-11-30"
     }
   ]

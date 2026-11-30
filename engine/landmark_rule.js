@@ -17,7 +17,7 @@
  *   1. A CANDIDATE is a kept POI that OpenStreetMap does not mark closed
  *      (`disused:*`, `was:*`, `abandoned:*`, or an `end_date` before today) and
  *      that stands within WALK_M of a drawn stop. The distance is straight-line:
- *      "about 400 m walk" in the plan, and a straight 400 m is a short walk in a
+ *      "about 500 m walk" in the plan, and a straight 500 m is a short walk in a
  *      town. It does for every town what The Shelfords' hand-written exclusion
  *      list did for one.
  *   2. A SCORE, the same everywhere: the category's band, plus the shape's size,
@@ -33,11 +33,12 @@
  */
 'use strict';
 
-/* The three figures of decision 7 in the plan, Peter's to accept before the engine is
- * frozen. T5 measured 500 m beside 400 m: it brought back 10 symbols over the twelve
- * towns, among them Chatteris' Tesco (431 m) and Whittlesey's Manor Leisure Centre,
- * pool and sports hall (431 to 450 m), with no overlap. */
-const WALK_M = 400;
+/* The three figures of decision 7 in the plan, decided by Peter on 30 November 2026:
+ * a 500 m walking limit, the rest as built, then frozen. T5 measured 500 m beside the
+ * first cut's 400 m: it brought back 10 symbols over the twelve towns, among them
+ * Chatteris' Tesco (431 m) and Whittlesey's Manor Leisure Centre, pool and sports hall
+ * (431 to 450 m), with no overlap. */
+const WALK_M = 500;
 const CELL_MM = 15;
 const PER_CELL = 2;
 /* How far a symbol may move to find clear space. OA-522's 4 mm, set for pubs, and the
