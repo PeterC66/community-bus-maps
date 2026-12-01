@@ -59,7 +59,7 @@
 # run from anywhere. Record the new digest in a CHANGELOG.d/ fragment on each bump, and
 # re-run `npm run verify` before deploying -- a base-image change is a
 # rasteriser change until proved otherwise.
-FROM node:24-slim@sha256:3638d9a6fe4030bd716be989438248074489337ba3275657f93595428be4fc03
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370
 
 # libvips is bundled with sharp's prebuilt binary; CA certs + tini are the only
 # other infrastructure.
