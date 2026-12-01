@@ -2440,7 +2440,7 @@ if(IR && TRIM){
     // renders half-clipped ("905" printed as "05" at the right edge in St Neots v1.1).
     // Keep the whole 3.0 mm badge inside the drawing frame.
     const groups=[], gi2={};                   // same "to X" text -> one shared row
-    for(const m of ms){ const k=m.label||''; if(!(k in gi2)){ gi2[k]=groups.length; groups.push({label:m.label,ms:[]}); } groups[gi2[k]].ms.push(m); }
+    for(const m of ms){ const k=m.label||''; if(!(k in gi2)){ gi2[k]=groups.length; groups.push({label:m.label,ms:[]}); } groups[gi2[k]].ms.push(m); }  require(_dep('exit_rows.js')).capExitRows(groups, DESIGN.exitRowsMax);   // design.exitRowsMax: see exit_rows.js
     // A row is centred on bx and spreads (n-1)/2*BS each way, so clamping the
     // CENTRE to the frame is not enough once a bundled family puts 3+ badges in
     // one row: High Wycombe's six-badge "to Loudwater & Beaconsfield" row ran
