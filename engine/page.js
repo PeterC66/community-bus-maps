@@ -78,4 +78,46 @@ function draftWatermark(on, w = W, h = H) {
     + `</g>`;
 }
 
-module.exports = { W, H, RASTER_W, RASTER_H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE };
+/*
+ * routes.json `publicSheet` -- engine 1.0.1, the sheet the public catalogue publishes.
+ *
+ * buses-data's plan "Every English town, unattended", decision 3 and item C6: once
+ * engine 1.0 met the bar for going public (1 December 2026), an unattended sheet stops
+ * calling itself an UNREVIEWED DRAFT and says plainly what it is -- generated, dated,
+ * not checked by a person -- with the licence and the town's page printed on it. Peter
+ * agreed the wording on 1 December 2026 from a mock of three proving towns.
+ *
+ * It only ever applies together with `unreviewedDraft: true`: a person who checks a
+ * sheet deletes that key at the S1 pass, and the footer must then stop saying "not
+ * checked by a person" without anybody remembering a second key. draft_town.py writes
+ * { page, release }; `stage.js stamps` adds `generated` (the build's date, from the S4
+ * run folder's name, so the sheet stays a pure function of its config).
+ *
+ * WHAT A SHEET CARRIES, AND WHAT IT DOES NOT. Text drawn here is in every sheet, and
+ * changing it means rebuilding every sheet; so this is only what should never need to
+ * change. How reporting and rebuilds work belongs on the town page (plan, "The public
+ * format"). The engine release is printed on purpose: the 2026-08-10 rule against an
+ * engine number on a public sheet (footer.js) was about the portal's version pill, which
+ * the catalogue does not have, and Peter agreed "engine 1.0.1" on the sheet.
+ *
+ * Absent => null, and every caller keeps its previous text: byte-identical.
+ */
+const PUBLIC_CHECK_TIMES = 'Check live times and fares with the operator or at bustimes.org.';
+
+function publicSheet(rj) {
+  const p = rj && rj.unreviewedDraft && rj.publicSheet;
+  if (!p) return null;
+  for (const k of ['page', 'release', 'generated'])
+    if (typeof p[k] !== 'string' || !p[k])
+      throw new Error(`routes.json publicSheet.${k} is missing: draft_town.py writes page and release, `
+        + '`stage.js stamps` writes generated -- refusing to draw a public sheet without it');
+  return {
+    sources: `Generated automatically on ${p.generated} from the Bus Open Data Service `
+      + '(Open Government Licence v3.0) and OpenStreetMap. Not checked by a person.',
+    checkTimes: PUBLIC_CHECK_TIMES,
+    stamp: `Map: CC BY 4.0 · engine ${p.release}`,
+    validSuffix: `Spotted a mistake? ${p.page}`,
+  };
+}
+
+module.exports = { W, H, RASTER_W, RASTER_H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE, publicSheet, PUBLIC_CHECK_TIMES };

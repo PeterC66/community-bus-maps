@@ -419,8 +419,8 @@ const PRINT_SAFE = DESIGN.printSafe === false ? null : (DESIGN.printSafe != null
  * is why every one of the 20 maps is re-rendered and re-gated in the same commit.
  */
 const CHECKED_AT = RJ.checkedAt ? ` (${RJ.checkedAt})` : '';
-const INTERNAL_FOOTER_NOTES = [RJ.unreviewedDraft ? require(_dep('page.js')).DRAFT_SOURCES_NOTE : `Routes & stops: UK Bus Open Data Service, cross-checked at bustimes.org${CHECKED_AT}, Open Government Licence v3.0.`,
-          'Places: © OpenStreetMap contributors (ODbL). Stop positions are approximate; check live times at bustimes.org.'];
+const PUB = require(_dep('page.js')).publicSheet(RJ), INTERNAL_FOOTER_NOTES = [PUB ? PUB.sources : RJ.unreviewedDraft ? require(_dep('page.js')).DRAFT_SOURCES_NOTE : `Routes & stops: UK Bus Open Data Service, cross-checked at bustimes.org${CHECKED_AT}, Open Government Licence v3.0.`,
+          'Places: © OpenStreetMap contributors (ODbL). Stop positions are approximate' + (PUB ? '. ' + PUB.checkTimes : '; check live times at bustimes.org.')];   // PUB: routes.json publicSheet (page.js, engine 1.0.1); null => unchanged
 const FOOTER_OPTS = { notes: INTERNAL_FOOTER_NOTES, safe: PRINT_SAFE,
   url: DESIGN.sheetUrl || null, qr: DESIGN.sheetQr === false ? null : (DESIGN.sheetQr || { mm: 14 }),
   // design.sheetQr DEFAULTS to a 14mm code (2026-08-24). It was opt-in, all 20 maps
@@ -430,7 +430,7 @@ const FOOTER_OPTS = { notes: INTERNAL_FOOTER_NOTES, safe: PRINT_SAFE,
   // switches it off. Proved byte-inert on all 20 maps before the keys were stripped.
   // design.sheetVersion — the PUBLISHED version, printed in the gap the QR left beside
   // the credit line (footer.js). Absent => no row, byte-identical.
-  sheetVersion: DESIGN.sheetVersion || null,
+  sheetVersion: PUB ? PUB.stamp : DESIGN.sheetVersion || null,
   ...(DESIGN.sheetUrlLabel !== undefined ? { urlLabel: DESIGN.sheetUrlLabel } : {}) };
 FOOTER_PLATE_TOP = footerPlateTop(FOOTER_OPTS);
 // labels{}: which label placer to use.
@@ -3353,7 +3353,7 @@ if (NORTH.on) NORTH.draw(out);
 
 // footer band: attribution note + version + BusMaps.uk (shared across all four map types — footer.js)
 const _ver = process.env.LEAFLET_VERSION || RJ.version;
-out(footerBand({ ...FOOTER_OPTS, version: _ver, validFrom: RJ.validFrom || 'Summer 2026' }));
+out(footerBand({ ...FOOTER_OPTS, version: _ver, validFrom: RJ.validFrom || 'Summer 2026', validSuffix: PUB && PUB.validSuffix }));
 
 // Optional "coming soon" / validity stamp (opt-in via routes.json "stamp"; absent => byte-identical).
 function stampNote(cfg,x,y,align){
@@ -3371,7 +3371,7 @@ function stampNote(cfg,x,y,align){
   rows.forEach((r,i)=>{ if(i) cy+=lh; out(`<text x="${tx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="Arial"${r[3]?' font-weight="bold"':''} font-size="${r[1]}" fill="${r[2]}" text-anchor="${anc}">${esc(r[0])}</text>`); });
 }
 { const at=(RJ.stamp&&RJ.stamp.internalAt)||[6,196]; stampNote(RJ.stamp, at[0], at[1], 'start'); }
-{ const wm=require(_dep('page.js')).draftWatermark(RJ.unreviewedDraft); if(wm) out(wm); }   // routes.json unreviewedDraft (page.js): drawn LAST, over everything
+{ const wm=require(_dep('page.js')).draftWatermark(RJ.unreviewedDraft && !PUB); if(wm) out(wm); }   // routes.json unreviewedDraft (page.js): drawn LAST, over everything
 out('</svg>');
 if(THINKEEP){
   const all=new Set([].concat(...Object.values(routes)));

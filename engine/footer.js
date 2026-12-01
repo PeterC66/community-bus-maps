@@ -220,7 +220,7 @@ function footerPlateTop({ notes, url = null, urlLabel, qr = null, sheetVersion =
   return layout({ notes, url, urlLabel, qr, sheetVersion, x0, x1, bottomY, lineGap, size, pageW, pageH, safe }).plateTop;
 }
 
-function footerBand({ notes, version, sheetVersion = null, validFrom = 'Summer 2026', url = null, urlLabel = 'Check for a newer version:', qr = null, x0 = 8, x1 = 294, bottomY = 206, lineGap = 3.6, size = 2.8, pageW = 297, pageH = 210, safe = null }) {
+function footerBand({ notes, version, sheetVersion = null, validFrom = 'Summer 2026', validSuffix = null, url = null, urlLabel = 'Check for a newer version:', qr = null, x0 = 8, x1 = 294, bottomY = 206, lineGap = 3.6, size = 2.8, pageW = 297, pageH = 210, safe = null }) {
   const L = layout({ notes, url, urlLabel, qr, sheetVersion, x0, x1, bottomY, lineGap, size, pageW, pageH, safe });
   const { box, textX1, noteLines, plateTop } = L;
   ({ x0, x1, bottomY } = L);
@@ -316,7 +316,9 @@ function footerBand({ notes, version, sheetVersion = null, validFrom = 'Summer 2
   // customer-facing version pill. It stays available in routes.json's `version`/
   // `engine` fields and the S4/S5 run-folder name for internal use; `version` is
   // still accepted here (unused) so existing call sites don't need to change.
-  const left = validFrom ? `Valid from ${esc(validFrom)}` : null;
+  // validSuffix (page.js publicSheet, engine 1.0.1): the town's page after the date, so a
+  // printed sheet says where to report a mistake. Absent => the line is unchanged.
+  const left = validFrom ? `Valid from ${esc(validFrom)}${validSuffix ? ` · ${esc(validSuffix)}` : ''}` : null;
   if (left) out.push(`<text x="${x0}" y="${bottomY}" font-family="Arial" font-size="${size}" fill="#999">${left}</text>`);
   out.push(`<text x="${textX1}" y="${bottomY}" font-family="Arial" font-size="${size}" fill="#999" text-anchor="end">Map design © BusMaps.uk</text>`);
   return out.join('\n');
