@@ -102,7 +102,7 @@ const DESIGN = D.design || {};
 // printSafe: keep drawn content this many mm from the trim. `false` => today's
 // geometry exactly; absent => 5. See footer.js's header.
 const PSAFE = DESIGN.printSafe === false ? null : (DESIGN.printSafe != null ? +DESIGN.printSafe : 5);
-const { W, H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE } = require(_dep('page.js'));
+const { W, H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE, publicSheet } = require(_dep('page.js'));
 // Footer options and notes are hoisted to the top because the PLATE TOP has to be
 // known before any page furniture is placed, and design.sheetUrl/sheetQr can move
 // it. gen_internal.js has always computed this early for exactly that reason; this
@@ -110,20 +110,20 @@ const { W, H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE } = require(_dep('page
 // footerPlateTop() here and to footerBand() at the end of the file, so the plate the
 // furniture is fitted around cannot differ from the plate that gets drawn.
 const _hasTimes = EXT.some(b=>b.minutesToDestination!=null);
-const EXTERNAL_FOOTER_NOTES = [
+const PUB = publicSheet(D), EXTERNAL_FOOTER_NOTES = [   // PUB: routes.json publicSheet (page.js, engine 1.0.1); null => unchanged
   // routes.json `checkedAt` — when this map's services were last cross-checked.
   // Hardcoded "(June 2026)" here until 2026-08-28 and identical on all 20 maps, so
   // it was false on most of them. Absent => the parenthetical is omitted rather than
   // guessed; see gen_internal.js's CHECKED_AT for the full reasoning and why this is
   // not defaulted from validFrom.
-  D.unreviewedDraft ? DRAFT_SOURCES_NOTE : `Routes & stops: UK Bus Open Data Service (Open Government Licence v3.0), cross-checked with operators at bustimes.org${D.checkedAt ? ` (${D.checkedAt})` : ''}.`,
-  `Confirm live times & fares at bustimes.org or operator apps.${_hasTimes?' Journey times shown are approximate.':''}`
+  PUB ? PUB.sources : D.unreviewedDraft ? DRAFT_SOURCES_NOTE : `Routes & stops: UK Bus Open Data Service (Open Government Licence v3.0), cross-checked with operators at bustimes.org${D.checkedAt ? ` (${D.checkedAt})` : ''}.`,
+  `${PUB ? PUB.checkTimes : 'Confirm live times & fares at bustimes.org or operator apps.'}${_hasTimes?' Journey times shown are approximate.':''}`
     + `${DESIGN.scaleBar!==false?' Diagram — not to scale.':''}`];
 const FOOTER_OPTS = { notes: EXTERNAL_FOOTER_NOTES, safe: PSAFE,
   url: DESIGN.sheetUrl || null, qr: DESIGN.sheetQr === false ? null : (DESIGN.sheetQr || { mm: 14 }),
   // design.sheetVersion — the PUBLISHED version, printed in the gap the QR left beside
   // the credit line (footer.js). Absent => no row, byte-identical.
-  sheetVersion: DESIGN.sheetVersion || null,
+  sheetVersion: PUB ? PUB.stamp : DESIGN.sheetVersion || null,
   ...(DESIGN.sheetUrlLabel !== undefined ? { urlLabel: DESIGN.sheetUrlLabel } : {}) };
 const PLATE_TOP = footerPlateTop(FOOTER_OPTS);
 // The bottom of the ground page furniture may stand on. 190 was a bare constant in
@@ -1121,10 +1121,10 @@ if(V2){
 // shown are approximate"). Kept short on purpose: a note long enough to WRAP adds
 // a line to the footer plate, which moves FOOTER_PLATE_TOP and refits every sheet
 // derived from it.
-out(footerBand({ ...FOOTER_OPTS, version: D.version, validFrom: D.validFrom || 'Summer 2026' }));
+out(footerBand({ ...FOOTER_OPTS, version: D.version, validFrom: D.validFrom || 'Summer 2026', validSuffix: PUB && PUB.validSuffix }));
 
 { const at=(D.stamp&&D.stamp.externalAt)||[10,188]; stampNote(D.stamp, at[0], at[1], 'start'); }
-{ const wm=draftWatermark(D.unreviewedDraft); if(wm) out(wm); }   // routes.json unreviewedDraft (page.js): drawn LAST, over everything
+{ const wm=draftWatermark(D.unreviewedDraft && !PUB); if(wm) out(wm); }   // routes.json unreviewedDraft (page.js): drawn LAST, over everything
 out('</svg>');
 fs.writeFileSync(DIR+'/external.svg', s);
 console.log('external.svg', s.length, 'bytes;', EXT.length, 'spokes');
