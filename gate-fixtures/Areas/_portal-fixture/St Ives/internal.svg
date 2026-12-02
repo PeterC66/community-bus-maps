@@ -3192,20 +3192,21 @@
 <path d="M67.32 152.62L59.97 153.11" stroke="#222" stroke-width="0.3" fill="none" stroke-opacity="0.75"/>
 <text x="59.52" y="155.35" font-family="Arial" font-size="2.5" fill="#222" text-anchor="end" stroke="#fff" stroke-width="0.7" paint-order="stroke">One Leisure</text>
 <text x="67.74" y="146.84" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">St Ivo Academy</text>
-<text x="81.78" y="163.12" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Copley Centre</text>
+<path d="M79.85 160.13L85.10 165.78" stroke="#222" stroke-width="0.3" fill="none" stroke-opacity="0.75"/>
+<text x="85.55" y="168.02" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Copley Centre</text>
 <path d="M73.56 116.83L68.31 122.47" stroke="#222" stroke-width="0.3" fill="none" stroke-opacity="0.75"/>
 <text x="67.86" y="124.71" font-family="Arial" font-size="2.5" fill="#222" text-anchor="end" stroke="#fff" stroke-width="0.7" paint-order="stroke">Westfield Junior</text>
 <text x="83.82" y="104.31" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Eastfield Infant</text>
 <text x="115.77" y="48.25" font-family="Arial" font-size="2.5" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="0.7" paint-order="stroke">Morrisons</text>
 <text x="96.38" y="42.04" font-family="Arial" font-size="2.5" fill="#222" text-anchor="end" stroke="#fff" stroke-width="0.7" paint-order="stroke">Aldi</text>
 <text x="65.02" y="166.00" font-family="Arial" font-size="2.5" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="0.7" paint-order="stroke">Aurora Fairway</text>
-<text x="84.96" y="158.92" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Copley Scout Park</text>
+<text x="84.96" y="162.75" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Copley Scout Park</text>
 <text x="7.00" y="44.60" font-family="Arial" font-size="2.6" font-style="italic" fill="#333" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Also serving St Ives, not on this map:</text>
 <text x="7.00" y="49.44" font-family="Arial" font-size="2.4" font-style="italic" fill="#555" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Dial-a-Ride (FACT), a pre-booked shopper bus:</text>
 <text x="7.00" y="52.68" font-family="Arial" font-size="2.4" font-style="italic" fill="#555" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">members only, join first, 01354 661234</text>
 <text x="6" y="16" font-family="Arial" font-weight="bold" font-size="11" fill="#228833">Buses within St Ives</text>
 <text x="6" y="23" font-family="Arial" font-size="5" fill="#444">(from 3 August 2026)</text>
-<text x="137.74" y="149.96" font-family="Arial" font-style="italic" font-size="4" text-anchor="middle" fill="#7fb0d8">River Great Ouse</text>
+<text x="116.02" y="157.35" font-family="Arial" font-style="italic" font-size="4" text-anchor="middle" fill="#7fb0d8">River Great Ouse</text>
 <text x="200" y="14" font-family="Arial" font-weight="bold" font-size="5" fill="#222">Services</text>
 <text x="200" y="20.338" font-family="Arial" font-weight="bold" font-size="2.9" fill="#777">STAGECOACH EAST</text>
 <circle cx="205.74432" cy="26.147" r="3.2" fill="#AA3377" stroke="#fff" stroke-width="0.7"/>

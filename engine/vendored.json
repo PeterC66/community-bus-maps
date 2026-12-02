@@ -143,8 +143,8 @@
       "path": "place/gen_internal.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/gen_internal.js",
-      "sha256": "f470141723712f45ca0d72cfdcea0384449a030a6826b1c366396090cf678d7c",
-      "vendoredOn": "2026-12-01",
+      "sha256": "8be9a9dd989dd5481223c4748e74f99384b70014391051fdaa1feb29eb8e3001",
+      "vendoredOn": "2026-12-02",
       "note": "Shared by area and place maps and vendored ONCE, here — engine/area/README.md explains why it is deliberately not copied a second time."
     },
     {
@@ -207,8 +207,8 @@
       "path": "linear_features.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/linear_features.js",
-      "sha256": "76a64efa73fe3d7748ce6d637c66e335e3c1bb831876ff52e3a0cd1459224bb0",
-      "vendoredOn": "2026-09-07",
+      "sha256": "b1ac02e53a62ed02e2f93536ec341afe6534a7a11f99be73447aeae9d1d55436",
+      "vendoredOn": "2026-12-02",
       "note": "River, main road, railway and canal: style layering, geometry, and the stitch/merge passes. Required at load by gen_internal.js."
     },
     {
@@ -247,8 +247,8 @@
       "path": "feature_labels.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/feature_labels.js",
-      "sha256": "58c7e813b5944d60bf7c09c0829098e100ff8e3b1f6a56e17d609b6c87975f4d",
-      "vendoredOn": "2026-08-27",
+      "sha256": "42d7a4afb05f1a517c1a7649fa32b5b251b37061f8d72eb6ae37aa6f3fbad220",
+      "vendoredOn": "2026-12-02",
       "note": "Siting the NAME of a river, road, railway or canal, and the four guards that refuse a name nobody can read or that names nothing. Required at load by gen_internal.js."
     },
     {

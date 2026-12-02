@@ -208,7 +208,7 @@ const { northArrow } = require(_dep('north_arrow.js'));
 const { smoothCasingWidths, drawnLaneCasings } = require(_dep('casing_width.js'));
 const { findGapCuts, gapEvents, gapLabel, cutLabels, sheetEndNames, queueSheetEndNames } = require(_dep('frame_gaps.js'));
 const TS = require(_dep('trunk_segments.js'));
-const { featureLabels } = require(_dep('feature_labels.js'));
+const { featureLabels, autoFeatureSiting } = require(_dep('feature_labels.js'));
 const { placePointer, pointerOn, inkFromSvg } = require(_dep('place_pointer.js'));
 const { placeSearchedNotes } = require(_dep('note_place.js'));
 const { roadLabels } = require(_dep('road_labels.js'));
@@ -540,7 +540,10 @@ const FEATURE_STYLES = {
   // direction into a mess at the junction throat. Filtering out the short stubs
   // leaves the clean OS through-line. Harmless where a railway has no such clutter.
   railway: { stroke:'#333333', width:1.5, dash:null, ties:true, tieEvery:2.6, tieLen:1.6, tieWidth:0.7, minSegLen:3.5 },
-  road:    { stroke:'#e6a532', width:2.8, dash:null },
+  // A road is drawn CASED — grey edges, white core — and named with a road-sign box
+  // (feature_labels.js), so it reads as part of the street map and never as a route.
+  // It was a solid #e6a532 band 2.8mm wide until 2026-12-02; see linear_features.js.
+  road:    { stroke:'#8c8c8c', width:2.2, dash:null, cased:true, coreColor:'#ffffff', coreWidth:1.5 },
   generic: { stroke:'#999999', width:2.2, dash:null }
 };
 // CHEQUER railway (Peter's ask 2026-08-15, plan Phase 1b): opt in per feature
@@ -1906,7 +1909,7 @@ const isAuto = f => f && (f.labelPos === 'auto' || !!DESIGN.featureLabelAuto);
 // AUTOPOS and isAuto are the two things it cannot be given any earlier.
 const drawFeatureLabel = featureLabels({
   out, esc, refuse, warn: m=>console.error(m), featOv, featSegs, isAuto, autoPos: AUTOPOS,
-  inCore, MX0, MY0, MX1, MY1, FOOTER_SAFE, FOOTER_PLATE_TOP,
+  inCore, MX0, MY0, MX1, MY1, FOOTER_SAFE, FOOTER_PLATE_TOP, FONT,
 });
 // Occupancy read straight off the SVG built so far, on the SAME test the point-label
 // placer uses: a route colour, or any stroke both wide and dark. A pale river or road
@@ -1922,77 +1925,29 @@ function autoInk(){
   AUTOINK.stampSvg(s, (stroke,w)=> palette.has(String(stroke).toLowerCase()) || (w>=1.2 && rawLumHex(stroke)<0.62));
   return AUTOINK;
 }
-function autoFeatureLabel(f, txt, sz){
-  // Anchors of every point label still waiting to be placed (v1 has no queue, so the
-  // crowding term simply falls away and the other three preferences decide).
-  const QANCH = (LAB && LAB.items ? LAB.items : []).filter(it=>it.at).map(it=>it.at);
-  const SAMPLE = 1.0;                     // mm between candidate anchors along the ink
-  const inFrame = q => q[0]>=MX0 && q[0]<=MX1 && q[1]>=MY0 && q[1]<=MY1;
-  // Resample every segment and cut it into maximal runs that stay inside the frame.
-  const runs = [];
-  for(const seg of featSegs(f)){
-    let cur = [];
-    for(let i=0;i<seg.length-1;i++){
-      const a=seg[i], b=seg[i+1], vx=b[0]-a[0], vy=b[1]-a[1], L=Math.hypot(vx,vy);
-      const n = Math.max(1, Math.ceil(L/SAMPLE));
-      for(let k=0;k<n;k++){
-        const q=[a[0]+vx*k/n, a[1]+vy*k/n];
-        if(inFrame(q)) cur.push(q); else { if(cur.length>1) runs.push(cur); cur=[]; }
-      }
-    }
-    if(cur.length>1) runs.push(cur);
-  }
-  if(!runs.length) return null;
-  const runLen = r => { let L=0; for(let i=1;i<r.length;i++) L+=Math.hypot(r[i][0]-r[i-1][0], r[i][1]-r[i-1][1]); return L; };
-  const run = runs.reduce((a,b)=> runLen(b)>runLen(a) ? b : a);
-  const w = FONT.textWidth(txt, sz, false), mid = (run.length-1)/2;
-  // Clear of the feature's OWN stroke, not of an arbitrary 2.4mm: a river band is
-  // 3mm of ink and the first cut put the name's x-height straight through it, so
-  // "River Nene (Old Course)" read with a stripe across the middle word.
-  const CLR = ((featStyle(f)||{}).width||1)/2 + sz*0.45 + 0.6;
-  let best = null;
-  for(let i=0;i<run.length;i++){
-    const a = run[Math.max(0,i-2)], b = run[Math.min(run.length-1,i+2)];
-    const dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy) || 1;
-    const nx=-dy/L, ny=dx/L;                              // unit normal to the ink
-    const vert = Math.abs(dy/L);                          // 0 = across the page, 1 = up it
-    // Eight rungs, not four. The ladder has to be able to step a name right off a
-    // WIDE dark feature: a chequer railway is 2.6mm of casing under a 3mm label box,
-    // so the first few rungs are still on it and the ink test rejects them all —
-    // Beaconsfield's "Chiltern Main Line" simply vanished with a short ladder.
-    for(let oi=0; oi<8; oi++){
-      const d = CLR + oi*1.6;
-      for(const side of [-1, 1]){
-        const cx = run[i][0] + nx*d*side, cy = run[i][1] + ny*d*side + sz*0.35;
-        const box = [cx-w/2-0.5, cy-sz*FONT.CAP_HEIGHT-0.5, cx+w/2+0.5, cy+sz*FONT.DESCENDER+0.5];
-        if(box[0]<MX0+1 || box[2]>MX1-1 || box[1]<MY0+1 || box[3]>MY1-1) continue;
-        if(inCore([cx,cy]) || inCore([box[0],box[1]]) || inCore([box[2],box[3]])) continue;
-        if(overlaps(box)) continue;
-        const cov = autoInk().ink.cover(box);
-        if(cov > 0) continue;
-        // Fourth preference, and the one the first cut lacked: keep OUT OF THE WAY of
-        // the point labels that have not been solved yet. This box is reserved, so
-        // wherever it lands a stop or POI name loses its first choice — Huntingdon
-        // dropped "Child and Family Centre" and two others to gain one river name.
-        // The queue is right here (LAB.items are added, not yet solved), so prefer a
-        // stretch of the feature with nothing waiting to be named near it.
-        // Counting the anchors the box would SIT ON matters more than distance to the
-        // nearest one: a stop or POI whose anchor falls inside the reserved box has lost
-        // its own spot and its neighbours' fallbacks at once, which is how Beaconsfield
-        // paid for two correct feature names with "Waitrose" and "St Michael's Hall".
-        let sits = 0, near = Infinity;
-        for(const a of QANCH){
-          if(a[0]>=box[0]-3 && a[0]<=box[2]+3 && a[1]>=box[1]-3 && a[1]<=box[3]+3) sits++;
-          near = Math.min(near, Math.hypot(a[0]-cx, a[1]-cy));
-        }
-        const crowd = sits*14 + (near===Infinity ? 0 : Math.max(0, 14-near)*0.8);
-        const score = Math.abs(i-mid)*SAMPLE*0.2 + vert*25 + oi*2 + crowd;
-        if(!best || score < best.score) best = { x:cx, y:cy, anchor:'middle', box, score };
-      }
-    }
-  }
-  return best;
+// The same occupancy WITHOUT one feature's own casing, for a name that sits ON its
+// line — a road sign does, as on any road atlas. Keyed by the stroke left out.
+const AUTOINK_BUT = {};
+function autoInkBut(stroke){
+  const k = String(stroke).toLowerCase();
+  if(AUTOINK_BUT[k]) return AUTOINK_BUT[k];
+  const palette = new Set(Object.values(C||{}).map(v=>String(v).toLowerCase()));
+  const L = new Labeller({ page:[297,210] });
+  L.stampSvg(s, (st,w)=> String(st).toLowerCase()!==k && (palette.has(String(st).toLowerCase()) || (w>=1.2 && rawLumHex(st)<0.62)));
+  return (AUTOINK_BUT[k] = L);
 }
+// Route ink alone, to ask which stretches of a feature a reader can actually SEE.
+let AUTOROUTE = null;
+function autoRouteInk(){
+  if(AUTOROUTE) return AUTOROUTE;
+  const palette = new Set(Object.values(C||{}).map(v=>String(v).toLowerCase()));
+  return (AUTOROUTE = new Labeller({ page:[297,210] }).stampSvg(s, st=>palette.has(String(st).toLowerCase())).ink);
+}
+// labelPos:"auto" — WHERE a feature's name goes: the stretch a reader can see, the
+// ladder off the ink, the road sign on its own road. In feature_labels.js beside the
+// drawing; given the three ink stamps above, which need the SVG built so far.
+const autoFeatureLabel = autoFeatureSiting({ featSegs, featStyle, FONT, LAB, inCore, overlaps,
+  autoInk, autoInkBut, autoRouteInk, MX0, MY0, MX1, MY1 });
 for(const f of FEATURES){ const ov=featOv(f);           // linear-feature label areas
   if(ov.hide || (ov.label&&ov.label.hide)) continue;
   // labelPos:"auto" claims its box in its own pass further down, once every other

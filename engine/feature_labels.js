@@ -39,6 +39,25 @@
  */
 'use strict';
 
+// A ROAD IS NAMED WITH A ROAD SIGN (2026-12-02): its number, bold and black, in a
+// white box with a black edge — the plate every British reader knows from a
+// non-primary A-road sign. It was the river's blue italic, which the town drafter
+// wrote into every feature it drafted, so "A329" read as a stream. The sign is the
+// default for type "road"; labelStyle:"text" on a feature asks for plain text back.
+const SIGN = { size: 3.0, padX: 0.8, padY: 0.6, edge: 0.3, fill: '#ffffff', ink: '#111111', stroke: '#222222' };
+const isSign = f => !!f && (f.labelStyle || (f.type === 'road' ? 'sign' : 'text')) === 'sign';
+// Width, height, and the baseline's drop below the box's centre, for one name.
+function signGeom(txt, FONT){
+  const tw = FONT.textWidth(String(txt), SIGN.size, true), cap = SIGN.size * FONT.CAP_HEIGHT;
+  return { w: tw + 2 * SIGN.padX, h: cap + 2 * SIGN.padY, base: cap / 2 };
+}
+// The sign centred on (cx,cy). esc() is the caller's, so the text is escaped once.
+function signSvg(cx, cy, txt, FONT, esc){
+  const g = signGeom(txt, FONT);
+  return `<rect x="${(cx - g.w / 2).toFixed(2)}" y="${(cy - g.h / 2).toFixed(2)}" width="${g.w.toFixed(2)}" height="${g.h.toFixed(2)}" rx="0.3" fill="${SIGN.fill}" stroke="${SIGN.stroke}" stroke-width="${SIGN.edge}"/>`
+    + `<text x="${cx.toFixed(2)}" y="${(cy + g.base).toFixed(2)}" font-family="Arial" font-weight="bold" font-size="${SIGN.size}" text-anchor="middle" fill="${SIGN.ink}">${esc(String(txt))}</text>`;
+}
+
 // DARK, measured 2026-08-27 (tools/branch-coverage.feature_labels.js): EVERY FAULT
 // PATH OF ALL FOUR GUARDS below is taken by no committed map — the three that
 // refuse to draw and the fourth that warns and draws anyway. That is the guards
@@ -48,7 +67,7 @@
 // right up until the next town sites a label badly. test/feature_labels.test.js
 // is what stands behind them.
 function featureLabels({ out, esc, refuse, warn, featOv, featSegs, isAuto, autoPos,
-                         inCore, MX0, MY0, MX1, MY1, FOOTER_SAFE, FOOTER_PLATE_TOP }){
+                         inCore, MX0, MY0, MX1, MY1, FOOTER_SAFE, FOOTER_PLATE_TOP, FONT }){
   function drawFeatureLabel(f){
     const ov=featOv(f), lov=ov.label||{};
     if(ov.hide || lov.hide || !f.labelPos) return;
@@ -60,6 +79,7 @@ function featureLabels({ out, esc, refuse, warn, featOv, featSegs, isAuto, autoP
       const got = autoPos[f.key];
       if(!got) return;
       const txt = lov.text!=null?lov.text:f.label;
+      if(isSign(f)){ out(signSvg(got.cx, got.cy, txt, FONT, esc)); return; }
       const it = f.labelItalic!==false, sz = f.labelSize||4;
       out(`<text x="${got.x.toFixed(2)}" y="${got.y.toFixed(2)}" font-family="Arial" ${it?'font-style="italic" ':''}font-size="${sz}" text-anchor="middle" fill="${f.labelColor||'#7fb0d8'}">${esc(txt)}</text>`);
       return;
@@ -161,10 +181,132 @@ function featureLabels({ out, esc, refuse, warn, featOv, featSegs, isAuto, autoP
           +'Inside the frame the ink runs through '+mids.slice(0,4).map(at).join(' ')+(mids.length>4?' …':'')+'; nearest drawn point '+at(nearest)+'. '
           +'Move its labelPos there (routes.json features[] / overrides internal.features).');
     }
+    if(isSign(f)){
+      // A hand-placed sign keeps the text's anchor convention: (x,y) is where the
+      // name's start, middle or end sat on its baseline, so an existing labelPos
+      // still lands the number where it was put.
+      const g = signGeom(text, FONT), a = lov.anchor||'start';
+      const cx = a==='middle' ? x : a==='end' ? x - g.w/2 + SIGN.padX : x + g.w/2 - SIGN.padX;
+      out(signSvg(cx, y - g.base, text, FONT, esc));
+      return;
+    }
     const italic=f.labelItalic!==false, size=f.labelSize||4, anchor=lov.anchor||null;
     out(`<text x="${x}" y="${y}" font-family="Arial" ${italic?'font-style="italic" ':''}font-size="${size}"${anchor?` text-anchor="${anchor}"`:''} fill="${f.labelColor||'#7fb0d8'}">${esc(text)}</text>`);
   }
   return drawFeatureLabel;
 }
 
-module.exports = { featureLabels };
+/*
+ * autoFeatureSiting — labelPos:"auto". Moved here from gen_internal.js on 2026-12-02,
+ * where it pushed the generator past its line ceiling, and where it never belonged:
+ * this file's header already says siting a feature's name is its job. The three ink
+ * stamps stay in the generator because they read the SVG built so far; they arrive
+ * as functions so each is still stamped once, lazily, on first use.
+ */
+function autoFeatureSiting({ featSegs, featStyle, FONT, LAB, inCore, overlaps,
+                             autoInk, autoInkBut, autoRouteInk, MX0, MY0, MX1, MY1 }){
+  function autoFeatureLabel(f, txt, sz){
+    // Anchors of every point label still waiting to be placed (v1 has no queue, so the
+    // crowding term simply falls away and the other three preferences decide).
+    const QANCH = (LAB && LAB.items ? LAB.items : []).filter(it=>it.at).map(it=>it.at);
+    const SAMPLE = 1.0;                     // mm between candidate anchors along the ink
+    const inFrame = q => q[0]>=MX0 && q[0]<=MX1 && q[1]>=MY0 && q[1]<=MY1;
+    // Resample every segment and cut it into maximal runs that stay inside the frame.
+    const runs = [];
+    for(const seg of featSegs(f)){
+      let cur = [];
+      for(let i=0;i<seg.length-1;i++){
+        const a=seg[i], b=seg[i+1], vx=b[0]-a[0], vy=b[1]-a[1], L=Math.hypot(vx,vy);
+        const n = Math.max(1, Math.ceil(L/SAMPLE));
+        for(let k=0;k<n;k++){
+          const q=[a[0]+vx*k/n, a[1]+vy*k/n];
+          if(inFrame(q)) cur.push(q); else { if(cur.length>1) runs.push(cur); cur=[]; }
+        }
+      }
+      if(cur.length>1) runs.push(cur);
+    }
+    if(!runs.length) return null;
+    const runLen = r => { let L=0; for(let i=1;i<r.length;i++) L+=Math.hypot(r[i][0]-r[i-1][0], r[i][1]-r[i-1][1]); return L; };
+    const longest = rs => rs.reduce((a,b)=> runLen(b)>runLen(a) ? b : a);
+    // NAME THE INK THE READER CAN SEE (2026-12-02). The longest run of the feature's
+    // GEOMETRY can lie wholly under a bus route — Wokingham's A321 runs south under
+    // route 121 — and the name then sat by a stretch with no road showing, 80mm from
+    // the amber that did. So cut the runs wherever route ink covers the feature and
+    // try the longest stretch left in view first; the whole geometry is the fallback.
+    const RI = autoRouteInk();
+    const seen = [];
+    for(const r of runs){
+      let cur = [];
+      for(const q of r){
+        if(RI.any([q[0]-0.3, q[1]-0.3, q[0]+0.3, q[1]+0.3])){ if(cur.length>1) seen.push(cur); cur=[]; }
+        else cur.push(q);
+      }
+      if(cur.length>1) seen.push(cur);
+    }
+    const order = seen.length ? [longest(seen), longest(runs)] : [longest(runs)];
+    for(const run of order){ const got = siteAlong(f, txt, sz, run, QANCH); if(got) return got; }
+    return null;
+  }
+  function siteAlong(f, txt, sz, run, QANCH){
+    const SAMPLE = 1.0;
+    const sign = isSign(f), sg = sign ? signGeom(txt, FONT) : null;
+    const w = sign ? sg.w : FONT.textWidth(txt, sz, false), mid = (run.length-1)/2;
+    // Clear of the feature's OWN stroke, not of an arbitrary 2.4mm: a river band is
+    // 3mm of ink and the first cut put the name's x-height straight through it, so
+    // "River Nene (Old Course)" read with a stripe across the middle word.
+    const fw = ((featStyle(f)||{}).width||1);
+    const CLR = sign ? fw/2 + sg.h/2 + 0.4 : fw/2 + sz*0.45 + 0.6;
+    // A sign tries the road itself first — rung -1, distance 0 — on an occupancy
+    // that leaves out the road's own casing; failing that, it steps off like a name.
+    const ink = sign ? autoInkBut((featStyle(f)||{}).stroke) : autoInk();
+    let best = null;
+    for(let i=0;i<run.length;i++){
+      const a = run[Math.max(0,i-2)], b = run[Math.min(run.length-1,i+2)];
+      const dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy) || 1;
+      const nx=-dy/L, ny=dx/L;                              // unit normal to the ink
+      const vert = Math.abs(dy/L);                          // 0 = across the page, 1 = up it
+      // Eight rungs, not four. The ladder has to be able to step a name right off a
+      // WIDE dark feature: a chequer railway is 2.6mm of casing under a 3mm label box,
+      // so the first few rungs are still on it and the ink test rejects them all —
+      // Beaconsfield's "Chiltern Main Line" simply vanished with a short ladder.
+      for(let oi=(sign?-1:0); oi<8; oi++){
+        const d = oi<0 ? 0 : CLR + oi*1.6;
+        for(const side of (oi<0 ? [1] : [-1, 1])){
+          const px = run[i][0] + nx*d*side, py = run[i][1] + ny*d*side;
+          const cx = px, cy = sign ? py : py + sz*0.35;
+          const box = sign ? [px-w/2-0.4, py-sg.h/2-0.4, px+w/2+0.4, py+sg.h/2+0.4]
+                           : [cx-w/2-0.5, cy-sz*FONT.CAP_HEIGHT-0.5, cx+w/2+0.5, cy+sz*FONT.DESCENDER+0.5];
+          if(box[0]<MX0+1 || box[2]>MX1-1 || box[1]<MY0+1 || box[3]>MY1-1) continue;
+          if(inCore([cx,cy]) || inCore([box[0],box[1]]) || inCore([box[2],box[3]])) continue;
+          if(overlaps(box)) continue;
+          const cov = ink.ink.cover(box);
+          if(cov > 0) continue;
+          // Fourth preference, and the one the first cut lacked: keep OUT OF THE WAY of
+          // the point labels that have not been solved yet. This box is reserved, so
+          // wherever it lands a stop or POI name loses its first choice — Huntingdon
+          // dropped "Child and Family Centre" and two others to gain one river name.
+          // The queue is right here (LAB.items are added, not yet solved), so prefer a
+          // stretch of the feature with nothing waiting to be named near it.
+          // Counting the anchors the box would SIT ON matters more than distance to the
+          // nearest one: a stop or POI whose anchor falls inside the reserved box has lost
+          // its own spot and its neighbours' fallbacks at once, which is how Beaconsfield
+          // paid for two correct feature names with "Waitrose" and "St Michael's Hall".
+          let sits = 0, near = Infinity;
+          for(const a of QANCH){
+            if(a[0]>=box[0]-3 && a[0]<=box[2]+3 && a[1]>=box[1]-3 && a[1]<=box[3]+3) sits++;
+            near = Math.min(near, Math.hypot(a[0]-cx, a[1]-cy));
+          }
+          const crowd = sits*14 + (near===Infinity ? 0 : Math.max(0, 14-near)*0.8);
+          // An upright sign reads the same on a road at any angle, so only a name pays
+          // for a steep stretch.
+          const score = Math.abs(i-mid)*SAMPLE*0.2 + (sign?0:vert*25) + oi*2 + crowd;
+          if(!best || score < best.score) best = { x:cx, y:cy, cx:px, cy:py, anchor:'middle', box, score };
+        }
+      }
+    }
+    return best;
+  }
+  return autoFeatureLabel;
+}
+
+module.exports = { featureLabels, autoFeatureSiting, SIGN, isSign, signGeom, signSvg };
