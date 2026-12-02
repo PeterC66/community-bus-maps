@@ -180,6 +180,22 @@ function linearFeatures(deps) {
     }
     const dash = st.dash ? ` stroke-dasharray="${st.dash}"` : '';
     const lines=[];
+    // CASED ROAD (2026-12-02): a grey edge either side of a white core, which is how
+    // every road atlas draws a road and how no bus route on these sheets is drawn. The
+    // main road used to be one solid amber band 2.8mm wide — wider than the 1.7mm
+    // routes, beside a palette holding a yellow and an orange — and where a bus ran
+    // along it the route covered it, so what showed was a short unnumbered amber
+    // stretch: Peter read Wokingham's A321 and A329 as bus routes. ALL the casings go
+    // down before ANY core, because a road arrives as many OSM ways and a casing laid
+    // after its neighbour's core would print a grey tick across the road at every join.
+    if(st.cased){
+      const ds = segs.filter(seg=>seg.length>1)
+        .map(seg=>seg.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' '));
+      for(const d of ds) lines.push(`<path d="${d}" fill="none" stroke="${st.stroke}" stroke-width="${st.width}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      for(const d of ds) lines.push(`<path d="${d}" fill="none" stroke="${st.coreColor}" stroke-width="${st.coreWidth}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      out(gk('feature', f.key, lines.join('\n')));
+      return;
+    }
     for(const seg of segs){
       const d=seg.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' ');
       if(st.chequer){                              // black casing + white blocks on top

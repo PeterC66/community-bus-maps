@@ -537,7 +537,7 @@
 <text x="156.44" y="114.32" font-family="Arial" font-size="2.5" fill="#222" text-anchor="end" stroke="#fff" stroke-width="0.7" paint-order="stroke">Kings Mead</text>
 <text x="190.56" y="111.77" font-family="Arial" font-size="2.5" fill="#222" text-anchor="end" stroke="#fff" stroke-width="0.7" paint-order="stroke">Loudwater</text>
 <text x="74.99" y="167.90" font-family="Arial" font-size="2.5" fill="#222" text-anchor="end" stroke="#fff" stroke-width="0.7" paint-order="stroke">Marsh</text>
-<text x="120.60" y="140.37" font-family="Arial" font-size="2.5" fill="#222" text-anchor="end" stroke="#fff" stroke-width="0.7" paint-order="stroke">Kingsmead Netball Centre</text>
+<text x="128.66" y="140.37" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Kingsmead Netball Centre</text>
 <text x="14.89" y="142.17" font-family="Arial" font-size="2.5" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="0.7" paint-order="stroke">Beechview</text>
 <text x="167.62" y="127.12" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">High Wycombe Rugby</text>
 <text x="167.62" y="130.32" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">Union Football Club</text>
@@ -545,7 +545,7 @@
 <text x="66.27" y="118.44" font-family="Arial" font-size="2.5" fill="#222" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">British Legion</text>
 <text x="6" y="16" font-family="Arial" font-weight="bold" font-size="11" fill="#332288">Buses serving Aldi, Tannery Road</text>
 <text x="6" y="23" font-family="Arial" font-size="5" fill="#444">(from July 2026)</text>
-<text x="150.82" y="108.53" font-family="Arial" font-style="italic" font-size="3.2" text-anchor="middle" fill="#6ba3cc">River Wye</text>
+<text x="112.31" y="136.68" font-family="Arial" font-style="italic" font-size="3.2" text-anchor="middle" fill="#6ba3cc">River Wye</text>
 <text x="150" y="78" font-family="Arial" font-style="italic" font-size="3.2" fill="#777777">Chiltern Main Line</text>
 <g id="place-pointer">
 <line x1="84.10" y1="116.67" x2="93.12" y2="125.68" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
