@@ -306,11 +306,17 @@ function drawServicesPanel(deps) {
   function panelSub(routeKey, sub, x, size, right){
     return minoritySub(routeKey, notShownSub(routeKey, sub, x, size), x, size, right);
   }
+  // routes.json subtitleViaOptional (draft_town.py only): a note that will not fit is tried on the
+  // row without its " · via …" (C15, Perranporth's 88). Absent => the row as written: no hand map moves.
+  function subForms(sub){
+    const bare = RJ.subtitleViaOptional && sub ? sub.split(' · ').filter((p)=>!p.startsWith('via ')).join(' · ') : sub;
+    return bare === sub ? [sub] : [sub, bare];
+  }
   function notShownSub(routeKey, sub, x, size){
     if(PRINT_SAFE==null || !NOT_DRAWN.has(routeKey)) return sub;
     const avail = (PAGE_W-PRINT_SAFE) - x;
-    for(const note of [NOT_SHOWN_NOTE, NOT_SHOWN_SHORT]){
-      const t = sub ? sub+' · '+note : note;
+    for(const s of subForms(sub)) for(const note of [NOT_SHOWN_NOTE, NOT_SHOWN_SHORT]){
+      const t = s ? s+' · '+note : note;
       if(FONT.textWidth(t,size,false) <= avail) return t;
     }
     process.stderr.write(`panel: service ${routeKey} draws no line, but its row has no room to say so — "${sub}" already fills the column. Shorten the subtitle, or set routes.json notShownNoteShort.\n`);
@@ -329,10 +335,11 @@ function drawServicesPanel(deps) {
     const avail = (right!=null ? right : PAGE_W-(PRINT_SAFE==null?0:PRINT_SAFE)) - x;
     const floor = PRINT_SAFE==null ? size : Math.min(size, 2.4);
     const forms = mn.long===mn.short ? [mn.long] : [mn.long, mn.short];
-    for(const [note, sz] of [[forms[0], size], [forms[0], floor]].concat(forms[1] ? [[forms[1], size], [forms[1], floor]] : [])){
-      const t = sub ? sub+' · '+note : note;
-      if(FONT.textWidth(t,sz,false) <= avail) return t;
-    }
+    for(const s of subForms(sub))
+      for(const [note, sz] of [[forms[0], size], [forms[0], floor]].concat(forms[1] ? [[forms[1], size], [forms[1], floor]] : [])){
+        const t = s ? s+' · '+note : note;
+        if(FONT.textWidth(t,sz,false) <= avail) return t;
+      }
     process.stderr.write(`panel: service ${routeKey} runs minority workings the line leaves out (${mn.long}), but its row has no room to say so — shorten its subtitle, or set routes.json minorityNote["${routeKey}"].\n`);
     return sub;
   }
