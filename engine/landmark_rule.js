@@ -53,8 +53,17 @@ const SHEET_CAP = 30;
 
 /* The category bands of the plan's part 4. A school is high when it teaches
  * secondary pupils, middle otherwise; a gym is low and a sports centre high. */
-const BAND = { high: 30, middle: 20, low: 10 };
-const HIGH = new Set(['hospital', 'station', 'townhall', 'library', 'shop', 'college', 'leisure', 'museum', 'theatre', 'cinema']);
+/* TOP, for a railway station alone (buses-data plan C16 item 9, engine 1.2). In the
+ * "high" band a station competed with shops on size, and a supermarket's car park
+ * outweighs a station building: Huntingdon Station, 46.3, was the thirty-first place
+ * on its sheet and the cap left it off, though every hand-built map with a railway
+ * draws its station and a bus map is where a reader looks for the change to the
+ * train. 60 is above the most any other place can score (30 + 10 + 8 + 10 = 58), so a
+ * station inside the walk limit is always placed first and never lost to the cap;
+ * it can still be left off for space, like any symbol. The rule as the town page
+ * states it ("scored by kind") is unchanged. */
+const BAND = { top: 60, high: 30, middle: 20, low: 10 };
+const HIGH = new Set(['hospital', 'townhall', 'library', 'shop', 'college', 'leisure', 'museum', 'theatre', 'cinema']);
 const MIDDLE = new Set(['school', 'gp', 'pharmacy', 'community', 'postoffice']);
 const W_SIZE = 10, W_WIKI = 8, W_NEAR = 10;
 
@@ -68,6 +77,7 @@ function secondary(tags, name) {
 }
 
 function band(p, tags) {
+  if (p.cat === 'station') return 'top';
   if (p.cat === 'school') return secondary(tags, p.name) ? 'high' : 'middle';
   if (p.cat === 'leisure' && tags.leisure === 'fitness_centre') return 'low';
   if (HIGH.has(p.cat)) return 'high';

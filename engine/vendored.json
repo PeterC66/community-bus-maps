@@ -49,8 +49,8 @@
       "path": "footer.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/footer.js",
-      "sha256": "6311fdc8f183192c8d5636c91d80e43eb3802b6ecc7d6fd28ea29d92a16ce4e4",
-      "vendoredOn": "2026-12-01",
+      "sha256": "9d26bec67034fbcbace3278ba9f2cb53428c5a8021204f8842757ebe1358e2da",
+      "vendoredOn": "2026-12-03",
       "note": "Resolved through SKILL_ASSETS by every generator; the file that drifted silently in August 2026."
     },
     {
@@ -143,8 +143,8 @@
       "path": "place/gen_internal.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/gen_internal.js",
-      "sha256": "8be9a9dd989dd5481223c4748e74f99384b70014391051fdaa1feb29eb8e3001",
-      "vendoredOn": "2026-12-02",
+      "sha256": "a860c0327aebf47d06ea9444dbef8722a942be73fac7bcecec60ae3ca5bc12ba",
+      "vendoredOn": "2026-12-03",
       "note": "Shared by area and place maps and vendored ONCE, here — engine/area/README.md explains why it is deliberately not copied a second time."
     },
     {
@@ -175,8 +175,8 @@
       "path": "fit_set.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/fit_set.js",
-      "sha256": "e2a817a5548d8d4b04c5058ef7ffb7a5223429f517fbf3e0583bf714e6217e71",
-      "vendoredOn": "2026-11-29",
+      "sha256": "2f20ad25459b89ccf5562449e441ba16a49fa59e1e4dc54afa9cda682c241d6b",
+      "vendoredOn": "2026-12-03",
       "note": "Which stops the frame is fitted to. Required at load by gen_internal.js."
     },
     {
@@ -262,7 +262,7 @@
       "path": "page.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/page.js",
-      "sha256": "8794c19f818007aa066d44b5afb98447b00e460f5c91bc01a87a106ad89e95f4",
+      "sha256": "42631e80a50afed155de97fa7506c4ba07474aaa6abc2ce7049ee60a4ee0b6ec",
       "vendoredOn": "2026-12-03"
     },
     {
@@ -353,8 +353,8 @@
       "path": "landmark_rule.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/landmark_rule.js",
-      "sha256": "6aa50043fe946aa63db20b4b16cddbfa8fdfe2f1d31f173fc9fac88f97d85073",
-      "vendoredOn": "2026-11-30"
+      "sha256": "9433f8bd7c2c6f5aacb0aba9d0cf2e40c505cd4e3cd03e77e41f8b423ba7e4b9",
+      "vendoredOn": "2026-12-03"
     },
     {
       "path": "exit_rows.js",

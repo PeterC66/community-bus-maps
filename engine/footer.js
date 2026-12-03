@@ -165,7 +165,7 @@ function layout({ notes, url, urlLabel, qr, sheetVersion, x0, x1, bottomY, lineG
   // Everything textual stops clear of the code's quiet zone. The floor keeps a
   // silly `mm` from squeezing the notes to nothing rather than failing visibly.
   const textX1 = box ? Math.max(g.x0 + 60, box.x0 - box.quiet) : g.x1;
-  const urlSize = size * 1.25;
+  let urlSize = size * 1.25;
   /* The notes wrap to clear the RIGHT-HAND BLOCK, not merely the QR.
    *
    * textX1 is where the code's quiet zone begins, and wrapping to it is what made item 28:
@@ -180,10 +180,23 @@ function layout({ notes, url, urlLabel, qr, sheetVersion, x0, x1, bottomY, lineG
    * URL line the old width stands, so a sheet with no route back is unchanged.
    */
   let rightLeft = textX1;
-  if (url) {
-    const FM = fontMetrics();
-    if (FM) rightLeft = textX1 - FM.textWidth(url, urlSize, true)
-      - (urlLabel ? FM.textWidth(urlLabel, urlSize, false) : 0) - urlSize * 0.4;
+  const FM = url ? fontMetrics() : null;
+  const leftOf = us => textX1 - FM.textWidth(url, us, true)
+    - (urlLabel ? FM.textWidth(urlLabel, us, false) : 0) - us * 0.4;
+  if (FM) rightLeft = leftOf(urlSize);
+  /* design.sheetQr.fitUrl (engine 1.2, buses-data plan C16): a long address gives way
+   * to the notes rather than the notes to it. With the bare town page beside the code,
+   * St Ives' "busmaps.uk/st-ives-huntingdonshire" pushed "person." of the public date
+   * line onto a line of its own. Where the block costs the notes a line, the address
+   * steps down from 1.25 to 1.0 of the note size until it no longer does; at the floor
+   * the wrap stands. Absent, the arithmetic above is untouched. */
+  if (FM && box && qr && qr.fitUrl) {
+    const lines = x => wrapNotes(notes, g.x0, Math.min(textX1, x), size).length;
+    const free = lines(textX1);
+    while (lines(rightLeft) > free && urlSize > size + 1e-9) {
+      urlSize = Math.max(size, urlSize - size * 0.05);
+      rightLeft = leftOf(urlSize);
+    }
   }
   const noteLines = wrapNotes(notes, g.x0, Math.min(textX1, rightLeft), size);
   const urlGap = lineGap * 1.4;
