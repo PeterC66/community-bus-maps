@@ -2160,7 +2160,7 @@ function inboardKeys(ox,oy){
 // internalRoads.roadLabelPin calls it HERE, before any badge along a line is placed
 // (OA-176). A pinned name is placed and RESERVED now and painted later with the
 // others, so the paint order does not change. Absent key => byte-identical.
-const { roadNameAgg, placeRoadName } = (IR && SKEL) ? roadLabels({ IR, SKEL, RG, XY, FONT, iconBoxes, overlaps, overlapsNoIcons, inFrame, inCore, reserve, esc }) : {};
+const { roadNameAgg, placeRoadName } = (IR && SKEL) ? roadLabels({ IR, SKEL, RG, XY, FONT, iconBoxes, overlaps, overlapsNoIcons, inFrame, inCore, reserve, esc, nameBox: DESIGN.roadNamesInFrame ? [MX0, MY0, MX1, MY1] : null }) : {};
 const ROAD_PINNED=new Map();
 if(IR && SKEL && (IR.roadLabelPin||[]).length){
   const {agg,ren}=roadNameAgg();
