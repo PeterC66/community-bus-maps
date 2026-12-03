@@ -104,6 +104,17 @@ function draftWatermark(on, w = W, h = H) {
  */
 const PUBLIC_CHECK_TIMES = 'Check live times and fares with the operator or at bustimes.org.';
 
+/*
+ * THE STANDING LINE about buses the feed does not have (buses-data plan C15 item 4, engine 1.1).
+ * The Bus Open Data Service carries what operators register; a dial-a-ride, a community bus or
+ * a pre-book shopper bus is usually not there, so the engine never draws one, and a sheet that
+ * says nothing about it reads as complete. Huntingdon's hand sheet names five such buses and its
+ * first unattended sheet named none. Where buses-data's service-facts register knows a town's,
+ * the drafter lists them in a map note as well (draft_town.py --feed-lacks); this line is on every
+ * public sheet because it is true of every one. It rides on the date line, the footer's shortest.
+ */
+const PUBLIC_FEED_LACKS = 'Dial-a-ride and community buses not in the open data are not shown.';
+
 function publicSheet(rj) {
   const p = rj && rj.unreviewedDraft && rj.publicSheet;
   if (!p) return null;
@@ -116,8 +127,8 @@ function publicSheet(rj) {
       + '(Open Government Licence v3.0) and OpenStreetMap. Not checked by a person.',
     checkTimes: PUBLIC_CHECK_TIMES,
     stamp: `Map: CC BY 4.0 · engine ${p.release}`,
-    validSuffix: `Spotted a mistake? ${p.page}`,
+    validSuffix: `Spotted a mistake? ${p.page} · ${PUBLIC_FEED_LACKS}`,
   };
 }
 
-module.exports = { W, H, RASTER_W, RASTER_H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE, publicSheet, PUBLIC_CHECK_TIMES };
+module.exports = { W, H, RASTER_W, RASTER_H, svgOpen, draftWatermark, DRAFT_SOURCES_NOTE, publicSheet, PUBLIC_CHECK_TIMES, PUBLIC_FEED_LACKS };

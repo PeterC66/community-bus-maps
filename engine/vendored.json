@@ -223,8 +223,8 @@
       "path": "services_panel.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/services_panel.js",
-      "sha256": "6438bf22159e049a3619ad34721c68fcc94a3d5e33f8022c0c4ade93bd63fe22",
-      "vendoredOn": "2026-11-30",
+      "sha256": "5188bf65ddc2e7397eaa6ea668b484125651fed7cc648dd53fb6c7ac7b475e2a",
+      "vendoredOn": "2026-12-03",
       "note": "The sheet's right-hand column: the Services list in its four layouts, the pictogram Key, the frequency-tier rows and the fare note. Required at load by gen_internal.js."
     },
     {
@@ -262,8 +262,8 @@
       "path": "page.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/page.js",
-      "sha256": "b4f021ed7348bfdff21dc195ed27d00ed8ae1d9cd8b66979d41bb00097a5048e",
-      "vendoredOn": "2026-12-01"
+      "sha256": "8794c19f818007aa066d44b5afb98447b00e460f5c91bc01a87a106ad89e95f4",
+      "vendoredOn": "2026-12-03"
     },
     {
       "path": "external_primitives.js",
