@@ -143,8 +143,8 @@
       "path": "place/gen_internal.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/gen_internal.js",
-      "sha256": "4ae324f2dac9eb50862f2d1d3693fa997ebdaf9b06181a2132152eb4d047facf",
-      "vendoredOn": "2026-12-03",
+      "sha256": "c5510e1a669c725e244a220630eb2ed028b7438cae984209aac256b1a765a9b9",
+      "vendoredOn": "2026-12-04",
       "note": "Shared by area and place maps and vendored ONCE, here — engine/area/README.md explains why it is deliberately not copied a second time."
     },
     {
@@ -346,8 +346,8 @@
       "path": "note_place.js",
       "kind": "vendored",
       "source": "make-bus-leaflet/assets/note_place.js",
-      "sha256": "97464eeebc787e03507b51942e33d97b75df52d29bc2a5d9325df6d3f61951f8",
-      "vendoredOn": "2026-10-04"
+      "sha256": "df47235210ad0d8de738d357af28b5ca93c35f01d845b41eea0f5a4598994872",
+      "vendoredOn": "2026-12-04"
     },
     {
       "path": "landmark_rule.js",
