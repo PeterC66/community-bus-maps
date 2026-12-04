@@ -138,6 +138,10 @@ function layoutRows(d, width) {
  * note cannot: the river, the exit captions and every placed label (`labelBoxes`, vetoed like the
  * compass's second look). Each note is reserved as it lands so the next one and every later pass
  * (the place index) keep clear of it. Needs the v2 label engine, as the compass resite does.
+ *
+ * `later` (optional array): a note with no clear ground in the frame is pushed there instead of
+ * being drawn, for placeNotesInColumn to try under the Services panel once the panel is drawn.
+ * Without it such a note goes straight to the last resort, drawFallback.
  */
 function placeSearchedNotes(d) {
   const hit = (b, o) => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]);
@@ -145,29 +149,98 @@ function placeSearchedNotes(d) {
   let ink = null;
   for (const n of d.notes) {
     const sz = n.size || 2.4, lineGap = n.lineGap || sz * 1.35;
-    const nm = 'mapNotes: "' + String(n.text).slice(0, 40) + (n.text.length > 40 ? '…' : '') + '" ';
+    const nm = noteName(n);
     const got = placeNote({
       text: n.text, size: sz, lineGap, color: n.color || '#333', then: n.then, w: n.w, near: n.near, frame: d.frame, footerTop: d.footerTop, measure: d.measure,
       overlaps: b => d.overlaps(b) || d.labelBoxes.some(o => hit(b, o)),
       inkCover: b => (ink = ink || noteInk(d.svg, d.IR, d.Labeller))(b),
     });
-    let x, y, rows, boxes;
-    if (got) {
-      ({ x, y, rows, boxes } = got);
-      d.warn(nm + 'placed by search at ' + x.toFixed(1) + ',' + y.toFixed(1) + ' (' + rows.length + ' line' + (rows.length > 1 ? 's' : '') + ', ' + got.width + ' mm wrap).' + NL);
-    } else {
-      // Drawn at the hint rather than dropped: the reader loses a fact otherwise, with nothing to say so.
-      x = n.near ? n.near.x : d.frame.x0 + 1; y = n.near ? n.near.y : d.footerTop - 2;
-      rows = layoutRows({ text: n.text, size: sz, lineGap, color: n.color || '#333', then: n.then, measure: d.measure }, n.w != null ? n.w : WIDTHS_FROM);
-      boxes = rows.map(r => [x - 0.4, y + r.dy - r.size, x + d.measure(r.ln, r.size) + 0.4, y + r.dy + 1]);
-      d.warn(nm + 'has no clear ground on this sheet, so it is drawn at ' + x.toFixed(1) + ',' + y.toFixed(1) + ' over whatever is there. Shorten it, or give it x and y.' + NL);
-    }
-    rows.forEach((r, i) => {
-      d.reserve(boxes[i][0], boxes[i][1], boxes[i][2], boxes[i][3], 'a map note');
-      out.push(`<text x="${x.toFixed(2)}" y="${(y + r.dy).toFixed(2)}" font-family="Arial" font-size="${r.size}" font-style="italic" fill="${r.color}" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">${d.esc(r.ln)}</text>`);
-    });
+    if (!got && Array.isArray(d.later)) { d.later.push(n); continue; }
+    if (!got) { out.push(...drawFallback(d, n)); continue; }
+    const { x, y, rows, boxes } = got;
+    d.warn(nm + 'placed by search at ' + x.toFixed(1) + ',' + y.toFixed(1) + ' (' + rows.length + ' line' + (rows.length > 1 ? 's' : '') + ', ' + got.width + ' mm wrap).' + NL);
+    out.push(...drawRows(d, x, y, rows, boxes));
   }
   return out;
 }
 
-module.exports = { placeNote, wrapMeasured, noteInk, placeSearchedNotes };
+const noteName = n => 'mapNotes: "' + String(n.text).slice(0, 40) + (n.text.length > 40 ? '…' : '') + '" ';
+
+function drawRows(d, x, y, rows, boxes) {
+  return rows.map((r, i) => {
+    d.reserve(boxes[i][0], boxes[i][1], boxes[i][2], boxes[i][3], 'a map note');
+    return `<text x="${x.toFixed(2)}" y="${(y + r.dy).toFixed(2)}" font-family="Arial" font-size="${r.size}" font-style="italic" fill="${r.color}" text-anchor="start" stroke="#fff" stroke-width="0.7" paint-order="stroke">${d.esc(r.ln)}</text>`;
+  });
+}
+
+/*
+ * drawFallback(d, n) -> [svg <text> strings]: the last resort, a note with nowhere clear to go.
+ * Drawn rather than dropped, because a reader who loses a fact has nothing to say so; and REFUSED
+ * (d.refuse, strict_guards.js) where the caller passes it, so an unattended build stops instead
+ * of publishing a sheet with a note over other ink.
+ *
+ * WITH NO `near` THE BLOCK'S LAST LINE SITS ON THE FOOTER'S EDGE, not its first. It used to put the
+ * FIRST baseline at footerTop - 2 and run the rest downward, so every line after the heading went
+ * under the footer plate: March's "Also serving March, not on this map:" printed with its two
+ * lines, FACT Dial-a-Ride and Tiger on Demand, hidden behind the footer (busmaps, 4 December 2026).
+ */
+function drawFallback(d, n) {
+  const sz = n.size || 2.4, lineGap = n.lineGap || sz * 1.35;
+  const rows = layoutRows({ text: n.text, size: sz, lineGap, color: n.color || '#333', then: n.then, measure: d.measure }, n.w != null ? n.w : WIDTHS_FROM);
+  const x = n.near ? n.near.x : d.frame.x0 + 1;
+  const y = n.near ? n.near.y : d.footerTop - 2 - rows[rows.length - 1].dy;
+  const boxes = rows.map(r => [x - 0.4, y + r.dy - r.size, x + d.measure(r.ln, r.size) + 0.4, y + r.dy + 1]);
+  const msg = noteName(n) + 'has no clear ground on this sheet, in the frame or under the Services panel, so it is drawn at '
+    + x.toFixed(1) + ',' + y.toFixed(1) + ' over whatever is there. Shorten it, or give it x and y.';
+  if (typeof d.refuse === 'function') d.refuse(msg); else d.warn(msg + NL);
+  return drawRows(d, x, y, rows, boxes);
+}
+
+/*
+ * placeNotesInColumn(deps) -> [svg <text> strings]
+ * The second place a searched note looks: the panel column under the Services panel and Key,
+ * which on most sheets is empty paper. It cannot be searched with the frame's `overlaps`,
+ * because the whole panel is one reserved box; `blocks(box)` is gen_internal's whatBlocksInk,
+ * the question the place index asks of the same column (OA-078).
+ *
+ *   notes            the notes placeSearchedNotes put in `later` (none: nothing is drawn)
+ *   panel            the Services panel drawServicesPanel returned: { x, x1, endY }, endY being
+ *                    where the Key finished. The column runs from COLUMN_GAP under it down to
+ *                    2 mm above the footer plate. No panel (or no endY): only the last resort.
+ *   column           instead of `panel`, the column itself: { x0, x1, top, bottom } in mm
+ *   blocks(box)      truthy (a non-empty array) when the box would land on something
+ *   measure, reserve, esc, warn, refuse, frame, footerTop as for placeSearchedNotes
+ *
+ * The block wraps to the column's width and is set as LOW as it is clear, bottom line first, so the
+ * place index, which lists down from under the Key, keeps every row above it. It runs straight after
+ * the panel is drawn and before the index. Why it exists: March's "Also serving" block (busmaps,
+ * 4 December 2026) found no clear ground on the map and was drawn under the footer plate, while the
+ * paper under its Key was empty.
+ */
+const COLUMN_GAP = 8;   // mm between the Key's last row and the column's first baseline
+function placeNotesInColumn(d) {
+  const out = [];
+  if (!d.notes || !d.notes.length) return out;
+  const p = d.panel;
+  d.column = d.column || ((p && p.endY != null)
+    ? { x0: p.x, x1: p.x1, top: p.endY + COLUMN_GAP, bottom: d.footerTop - 2 }
+    : { x0: 0, x1: 0, top: 1, bottom: 0 });
+  for (const n of d.notes) {
+    const sz = n.size || 2.4, lineGap = n.lineGap || sz * 1.35;
+    const width = Math.min(n.w != null ? n.w : Infinity, d.column.x1 - d.column.x0);
+    const rows = layoutRows({ text: n.text, size: sz, lineGap, color: n.color || '#333', then: n.then, measure: d.measure }, width);
+    const x = d.column.x0, last = rows[rows.length - 1].dy;
+    let placed = null;
+    for (let y = d.column.bottom - last; y >= d.column.top; y -= 0.5) {
+      const boxes = rows.map(r => [x - 0.4, y + r.dy - r.size, x + d.measure(r.ln, r.size) + 0.4, y + r.dy + 1]);
+      if (boxes.every(b => { const on = d.blocks([b[0] - PAD, b[1] - PAD, b[2] + PAD, b[3] + PAD]); return !on || !on.length; })) { placed = { y, boxes }; break; }
+    }
+    if (!placed) { out.push(...drawFallback(d, n)); continue; }
+    d.warn(noteName(n) + 'had no clear ground in the frame; placed under the Services panel at ' + x.toFixed(1) + ',' + placed.y.toFixed(1)
+      + ' (' + rows.length + ' line' + (rows.length > 1 ? 's' : '') + ', ' + width.toFixed(0) + ' mm wrap).' + NL);
+    out.push(...drawRows(d, x, placed.y, rows, placed.boxes));
+  }
+  return out;
+}
+
+module.exports = { placeNote, wrapMeasured, noteInk, placeSearchedNotes, placeNotesInColumn, drawFallback };

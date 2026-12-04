@@ -210,7 +210,7 @@ const { findGapCuts, gapEvents, gapLabel, cutLabels, sheetEndNames, queueSheetEn
 const TS = require(_dep('trunk_segments.js'));
 const { featureLabels, autoFeatureSiting } = require(_dep('feature_labels.js'));
 const { placePointer, pointerOn, inkFromSvg } = require(_dep('place_pointer.js'));
-const { placeSearchedNotes } = require(_dep('note_place.js'));
+const { placeSearchedNotes, placeNotesInColumn } = require(_dep('note_place.js'));
 const { roadLabels } = require(_dep('road_labels.js'));
 // wcag.js — the three DIFFERENT questions asked with the 0.2126/0.7152/0.0722
 // coefficients, named apart (OA-135). This file asks two of them: rawLumHex for
@@ -2025,7 +2025,7 @@ if(ANCHOR_SQ){const[x,y]=ANCHOR_SQ;
  * panel, the footer plate, the core box — it says so, by name, on stderr. A note
  * that lands on the services panel cannot be fixed by anything in this file.
  */
-const SEARCHED_NOTES=[];                        // OA-437 A1: notes with no x, y or `at`, placed after the labels (note_place.js)
+const SEARCHED_NOTES=[], NOTES_LATER=[];         // OA-437 A1: notes with no x, y or `at`, placed after the labels; LATER: no room in the frame (note_place.js)
 const MAPNOTES=[];                            // resolved layout; drawn with the map, below
 for(const n of (RJ.mapNotes||[])){
   if(n.x==null && n.y==null && !n.at){ SEARCHED_NOTES.push(n); continue; }
@@ -3033,7 +3033,7 @@ if(LAB){
   // OA-437 A1: the searched notes, now that the river, the labels and the exit captions are all down.
   { const LB = LAB.solve().filter(r=>r.placed && r.b).map(r=>r.b);
     placeSearchedNotes({ notes:SEARCHED_NOTES, frame:{x0:MX0,y0:MY0,x1:MX1,y1:MY1}, footerTop:FOOTER_PLATE_TOP, svg:s, IR, Labeller, esc, reserve, overlaps,
-      measure:(ln,z)=>FONT.textWidth(ln,z,false), labelBoxes:LB, warn:m=>process.stderr.write(m) }).forEach(out); }
+      measure:(ln,z)=>FONT.textWidth(ln,z,false), labelBoxes:LB, warn:m=>process.stderr.write(m), later:NOTES_LATER, refuse }).forEach(out); }
   // design.exitDevice: a continuation that could not take any of its five inboard
   // positions took a foreign one instead, and that is the sheet quietly going back
   // to seven designs. Nothing measures it — the text IS placed and it is not over
@@ -3081,6 +3081,7 @@ if(POINTER) out(POINTER.svg);                   // last on the map, so nothing p
 // four layouts, the pictogram Key, the frequency-tier rows and the fare note. It
 // draws through `out` and returns nothing — no name it declares is read below.
 const PANEL = drawServicesPanel(panelDeps(out));
+placeNotesInColumn({ notes:NOTES_LATER, panel:PANEL, blocks:whatBlocksInk, frame:{x0:MX0,y0:MY0,x1:MX1,y1:MY1}, footerTop:FOOTER_PLATE_TOP, esc, reserve, refuse, measure:(ln,z)=>FONT.textWidth(ln,z,false), warn:m=>process.stderr.write(m) }).forEach(out);   // the frame had no room: under the Key (note_place.js)
 
 /* ---- THE NUMBERED PLACE INDEX (2026-08-30, OA-078) -------------------------
  *
