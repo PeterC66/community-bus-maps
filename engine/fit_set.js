@@ -97,7 +97,14 @@ function fitSet({ routes, atco2ll, ir, intownCfg, routePaths, prefix, anchor }) 
     if (FA ? kmBetween(anchor, atco2ll[a]) <= FA.radiusKm : (a.startsWith(prefix) || xc.has(a))) stopPts.push(atco2ll[a]);
   }
   // The anchor and its square are added AFTER the off-path rule, which judges stops.
-  const around = FA ? [anchor, ...anchorSquare(anchor, FA.minHalfKm != null ? FA.minHalfKm : 0.5)] : [];
+  // So are `include`'s points (buses-data plan C16 item 7, engine 1.2): ground the
+  // drafter decided the frame must hold whatever the stops say -- a square round the
+  // town's busiest stop, so its knot of lines is never on the edge, and the nearest
+  // stretch of its river. Huntingdon's first public sheet fitted round the ONS point,
+  // put the bus station on the bottom edge and cut off the River Great Ouse beyond it.
+  const inc = FA && Array.isArray(FA.include)
+    ? FA.include.filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) : [];
+  const around = FA ? [anchor, ...anchorSquare(anchor, FA.minHalfKm != null ? FA.minHalfKm : 0.5), ...inc] : [];
   const OFFPATH = ir.fitMaxOffPath != null ? ir.fitMaxOffPath : 1500;
   const psegs = [];
   for (const r in ((routePaths && routePaths.routes) || {})) {

@@ -122,12 +122,18 @@ function publicSheet(rj) {
     if (typeof p[k] !== 'string' || !p[k])
       throw new Error(`routes.json publicSheet.${k} is missing: draft_town.py writes page and release, `
         + '`stage.js stamps` writes generated -- refusing to draw a public sheet without it');
+  // A sheet whose QR code points at its page (design.sheetUrl, plan C16 item 11, engine 1.2)
+  // prints the address beside the code, bare: any label beside it ("Latest map, or report a
+  // mistake:") made both footer notes wrap, five lines where there were three. So the date
+  // line keeps the invitation and points at the code instead of repeating the address.
+  // A sheet with no code keeps engine 1.0.1's wording.
+  const coded = rj.design && rj.design.sheetUrl === p.page && rj.design.sheetQr !== false;
   return {
     sources: `Generated automatically on ${p.generated} from the Bus Open Data Service `
       + '(Open Government Licence v3.0) and OpenStreetMap. Not checked by a person.',
     checkTimes: PUBLIC_CHECK_TIMES,
     stamp: `Map: CC BY 4.0 · engine ${p.release}`,
-    validSuffix: `Spotted a mistake? ${p.page} · ${PUBLIC_FEED_LACKS}`,
+    validSuffix: `Spotted a mistake? ${coded ? 'Scan the code' : p.page} · ${PUBLIC_FEED_LACKS}`,
   };
 }
 

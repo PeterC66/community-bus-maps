@@ -20,7 +20,7 @@
  */
 'use strict';
 
-function roadLabels({ IR, SKEL, RG, XY, FONT, iconBoxes, overlaps, overlapsNoIcons, inFrame, inCore, reserve, esc }){
+function roadLabels({ IR, SKEL, RG, XY, FONT, iconBoxes, overlaps, overlapsNoIcons, inFrame, inCore, reserve, esc, nameBox = null }){
 function roadNameAgg(){
   const agg={};
   for(const e of SKEL){ if(!e.name)continue;
@@ -106,6 +106,10 @@ function placeRoadName(n,a,ren){
       const corners=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([lx,ly])=>[cx+lx*ca-ly*sa, cy+lx*sa+ly*ca]);
       const b=[Math.min(...corners.map(c=>c[0])), Math.min(...corners.map(c=>c[1])),
                 Math.max(...corners.map(c=>c[0])), Math.max(...corners.map(c=>c[1]))];
+      // design.roadNamesInFrame (engine 1.2, buses-data plan C16): the whole rotated box, not
+      // only its centre, inside the frame. New Alresford's "Bighton Road" sat on the top edge
+      // and crossed it by 1.7 mm (T6 text-clipped) once the frame held the river.
+      if(nameBox && (b[0]<nameBox[0] || b[1]<nameBox[1] || b[2]>nameBox[2] || b[3]>nameBox[3]))continue;
       if(blocked(b))continue; reserve(...b);
       svg=`<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="Arial" font-size="2.5" fill="#666" text-anchor="middle" transform="rotate(${ang.toFixed(1)} ${cx.toFixed(2)} ${cy.toFixed(2)})" stroke="#fff" stroke-width="0.8" paint-order="stroke">${esc(label)}</text>`;
       ok=true; break;
