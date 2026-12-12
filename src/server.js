@@ -49,6 +49,7 @@ import { TRUST_PROXY } from './http/trustProxy.js';
 import { sendMagicLink } from './email/index.js';
 import { signInSendable } from './email/health.js';
 import { notFoundPage } from './public/notFound.js';
+import { townRedirect } from './public/townRedirect.js';
 
 const { port: PORT, host: HOST } = listenOn();
 const VERSION = APP_VERSION; // GO-LIVE.md §5: package.json is the one source of truth
@@ -171,6 +172,8 @@ app.addHook('onRoute', (r) => { for (const m of [].concat(r.method)) ROUTE_TABLE
  * ALSO repeats Fastify's old message, so that checker and this handler can land
  * in either order without a day of false alarms. */
 app.setNotFoundHandler((req, reply) => {
+  const town = townRedirect(req.method, req.url);   // busmaps.uk/<town>, as printed on a new sheet
+  if (town) return reply.redirect(town, 302);
   if (wantsJson(req)) return reply.code(404).send(notFoundEnvelope(req.method, req.url));
   return reply.code(404).type('text/html').send(notFoundPage('page'));
 });

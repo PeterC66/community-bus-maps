@@ -171,6 +171,7 @@
     "test:prove-red-live-routes": "node scripts/prove-red-live-routes.mjs",
     "check:sitemap": "node scripts/check-sitemap.mjs",
     "test:sitemap": "node scripts/test-sitemap.mjs",
+    "test:town-redirect": "node scripts/test-town-redirect.mjs",
     "test:prove-red-sitemap": "node scripts/prove-red-sitemap.mjs",
     "test:scratch-deps": "node scripts/test-scratch-deps.mjs",
     "test:env-inventory": "node scripts/test-env-inventory.mjs",
